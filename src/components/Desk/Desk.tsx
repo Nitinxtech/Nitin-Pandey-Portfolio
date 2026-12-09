@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
+import Image from "next/image";
 import { site } from "@/data/content";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useDraggable } from "@/hooks/useDraggable";
+import type { UseDraggableResult } from "@/hooks/useDraggable";
 import { useDoodle } from "@/hooks/useDoodle";
 import { useSound } from "@/hooks/useSound";
 import { FourArrowIcon } from "@/components/icons/FourArrowIcon";
@@ -29,39 +31,83 @@ function DeskClock() {
   return <span className={styles.tbClock}>{time ?? "9:41 AM"}</span>;
 }
 
-interface DragMeLabelProps {
-  text?: string;
+interface DeskPartProps {
+  className: string;
+  label: string;
+  drag: UseDraggableResult;
+  animate: boolean;
+  pulse?: boolean;
+  onKeyDown?: (e: ReactKeyboardEvent) => void;
+  children: ReactNode;
 }
 
-function DragMeLabel({ text = "drag me" }: DragMeLabelProps) {
+/**
+ * One draggable desk object. Hover/focus shows a silhouette-following glow, a
+ * 2px lift and a round four-arrow icon; the first hover also plays a short
+ * wiggle. A plain click is never triggered by a drag (see useDraggable).
+ */
+function DeskPart({ className, label, drag, animate, pulse, onKeyDown, children }: DeskPartProps) {
+  const [wiggled, setWiggled] = useState(false);
+  const classes = [
+    styles.part,
+    className,
+    drag.dragging ? styles.dragging : "",
+    animate ? styles.animating : "",
+    wiggled ? styles.wiggle : "",
+    pulse ? styles.pulse : "",
+  ].join(" ");
+
   return (
-    <span className={styles.dragHint}>
-      <FourArrowIcon /> {text}
-    </span>
+    <div
+      className={classes}
+      role="button"
+      tabIndex={0}
+      aria-label={label}
+      style={{ transform: `translate(${drag.offset.x}px, ${drag.offset.y}px)` }}
+      onPointerEnter={() => setWiggled(true)}
+      onFocus={() => setWiggled(true)}
+      onPointerDown={drag.onPointerDown}
+      onPointerMove={drag.onPointerMove}
+      onPointerUp={drag.onPointerUp}
+      onPointerCancel={drag.onPointerCancel}
+      onKeyDown={onKeyDown ?? drag.onKeyDown}
+    >
+      <span className={styles.contact} aria-hidden="true" />
+      <div className={styles.lift}>{children}</div>
+      <span className={styles.grab} aria-hidden="true">
+        <FourArrowIcon />
+      </span>
+    </div>
   );
 }
 
 export function Desk() {
   const { theme } = useTheme();
   const sound = useSound();
-  const roomRef = useRef<HTMLDivElement>(null);
-  const screenRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [insideOpen, setInsideOpen] = useState(false);
-  const [pulseHint, setPulseHint] = useState(() => {
-    if (typeof window === "undefined") return false;
-    if (!window.matchMedia("(pointer: coarse)").matches) return false;
+  const [animating, setAnimating] = useState(false);
+  const animTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Touch devices get a one-time pulse hint. Read after hydration so the
+  // server and first client render agree.
+  const [pulseHint, setPulseHint] = useState(false);
+  useEffect(() => {
+    if (!window.matchMedia("(pointer: coarse)").matches) return;
+    let shown = true;
     try {
-      return localStorage.getItem(TOUCH_HINT_KEY) !== "1";
+      shown = localStorage.getItem(TOUCH_HINT_KEY) === "1";
     } catch {
-      return false;
+      shown = true;
     }
-  });
+    if (shown) return;
+    const start = setTimeout(() => setPulseHint(true), 0);
+    return () => clearTimeout(start);
+  }, []);
 
   const getStrokeColor = useCallback(() => strokeColorForTheme(theme), [theme]);
   const doodle = useDoodle(canvasRef, {
     getStrokeColor,
-    touchActivation: "toggle",
+    touchActivation: "longpress",
     onStroke: (speed) => sound.scratch(speed),
   });
 
@@ -76,47 +122,34 @@ export function Desk() {
     setInsideOpen(false);
   }, [sound]);
 
-  const monitor = useDraggable({
-    ignoreTouch: true,
-    onActivate: openTerminal,
+  const dragSounds = {
     onDragStart: () => {
       sound.ensure();
       sound.tap();
     },
     onDragEnd: () => sound.thunk(),
-  });
+  };
+  const monitor = useDraggable({ ignoreTouch: true, onActivate: openTerminal, ...dragSounds });
   const keyboard = useDraggable({
     onActivate: () => {
       sound.ensure();
       sound.key();
     },
-    onDragStart: () => {
-      sound.ensure();
-      sound.tap();
-    },
-    onDragEnd: () => sound.thunk(),
+    ...dragSounds,
   });
   const mouseItem = useDraggable({
     onActivate: () => {
       sound.ensure();
       sound.tap();
     },
-    onDragStart: () => {
-      sound.ensure();
-      sound.tap();
-    },
-    onDragEnd: () => sound.thunk(),
+    ...dragSounds,
   });
   const mug = useDraggable({
     onActivate: () => {
       sound.ensure();
       sound.clink();
     },
-    onDragStart: () => {
-      sound.ensure();
-      sound.tap();
-    },
-    onDragEnd: () => sound.thunk(),
+    ...dragSounds,
   });
 
   useEffect(() => {
@@ -132,18 +165,26 @@ export function Desk() {
     return () => clearTimeout(id);
   }, [pulseHint]);
 
+  useEffect(
+    () => () => {
+      if (animTimer.current) clearTimeout(animTimer.current);
+    },
+    []
+  );
+
+  /** Animate every item back to its start position and wipe the doodles. */
   const resetDesk = useCallback(() => {
+    sound.ensure();
+    sound.tap();
+    setAnimating(true);
     monitor.reset();
     keyboard.reset();
     mouseItem.reset();
     mug.reset();
-    sound.ensure();
-    sound.tap();
-  }, [monitor, keyboard, mouseItem, mug, sound]);
-
-  const boot = useCallback(() => {
-    openTerminal();
-  }, [openTerminal]);
+    doodle.clear();
+    if (animTimer.current) clearTimeout(animTimer.current);
+    animTimer.current = setTimeout(() => setAnimating(false), 650);
+  }, [monitor, keyboard, mouseItem, mug, doodle, sound]);
 
   const monitorKeyDown = useCallback(
     (e: ReactKeyboardEvent) => {
@@ -159,20 +200,20 @@ export function Desk() {
 
   return (
     <section id="desk" className={styles.desk} aria-label="Desk">
-      <div className={styles.room} ref={roomRef}>
+      <div className={styles.room}>
+        <div className={styles.dsk} aria-hidden="true" />
         <canvas
           ref={canvasRef}
-          className={`${styles.doodleLayer} ${doodle.drawMode ? styles.drawOn : ""}`}
-          style={{ touchAction: doodle.touchAction }}
+          className={styles.doodleLayer}
           onPointerDown={(e) => {
             sound.ensure();
             doodle.onPointerDown(e);
           }}
           onPointerMove={doodle.onPointerMove}
           onPointerUp={doodle.onPointerUp}
+          onPointerCancel={doodle.onPointerCancel}
           aria-hidden="true"
         />
-        <div className={styles.dsk} aria-hidden="true" />
         <div className={styles.dgrid}>
           <div className={styles.copy} data-testid="desk-copy">
             <div className={`mono ${styles.copyMono}`}>Portfolio · 2026 · {site.city}</div>
@@ -186,142 +227,127 @@ export function Desk() {
               I build web and mobile products and the systems underneath them. This desk holds my
               archive. Switch the old computer on and talk to it.
             </p>
-            <button type="button" className={styles.boot} onClick={boot}>
+            <button type="button" className={styles.boot} onClick={openTerminal}>
               Boot the terminal <span>↗</span>
             </button>
           </div>
 
           <div className={styles.stage}>
             <div className={styles.pc}>
-              <div
-                className={`${styles.part} ${styles.pMon} ${monitor.dragging ? styles.dragging : ""}`}
-                role="button"
-                tabIndex={0}
-                aria-label="Switch on the computer and open its terminal. Draggable, arrow keys move it."
-                style={{ transform: `translate(${monitor.offset.x}px, ${monitor.offset.y}px)` }}
-                onPointerDown={monitor.onPointerDown}
-                onPointerMove={monitor.onPointerMove}
-                onPointerUp={monitor.onPointerUp}
-                onPointerCancel={monitor.onPointerCancel}
+              <div className={styles.pad} aria-hidden="true" />
+
+              <DeskPart
+                className={styles.pMon}
+                label="Switch on the computer and open its terminal. Draggable, arrow keys move it."
+                drag={monitor}
+                animate={animating}
                 onKeyDown={monitorKeyDown}
               >
-                <span className={styles.ring} aria-hidden="true" />
-                <DragMeLabel />
-                <div className={styles.liftWrap}>
-                  <div className={styles.mon} ref={screenRef}>
-                    <div className={styles.bez}>
-                      <div className={styles.scr}>
-                        <BlissWallpaper />
-                        <div className={styles.icons}>
-                          <div className={styles.ic}>
-                            <b>&gt;_</b>Terminal
-                          </div>
-                          <div className={styles.ic}>
-                            <b className={styles.icPen}>✎</b>Sketchbook
-                          </div>
-                        </div>
-                        <div className={styles.bln}>
-                          <b>Terminal is ready</b>
-                          <small>Click anywhere to log in</small>
-                        </div>
-                        <div className={styles.tb}>
-                          <span className={styles.tbStart}>start</span>
-                          <DeskClock />
-                        </div>
+                <div className={styles.mon}>
+                  <div className={styles.screen}>
+                    <Wallpaper />
+                    <div className={styles.icons}>
+                      <div className={styles.ic}>
+                        <b>&gt;_</b>Terminal
+                      </div>
+                      <div className={styles.ic}>
+                        <b className={styles.icPen}>✎</b>Sketchbook
                       </div>
                     </div>
-                    <div className={styles.hw}>
-                      <span className={styles.hwLogo}>
-                        Graphite
-                        <i />
+                    <div className={styles.bln}>
+                      <b>Terminal is ready</b>
+                      <small>Click anywhere to log in</small>
+                    </div>
+                    <div className={styles.tb}>
+                      <span className={styles.orb} aria-hidden="true">
+                        <span className={styles.orbFlag}>
+                          <i />
+                          <i />
+                          <i />
+                          <i />
+                        </span>
                       </span>
-                      <span className={styles.mdl}>MODEL 17″</span>
-                      <div className={styles.hr}>
-                        <span className={styles.led} />
-                        <span className={styles.btn2} />
-                        <span className={styles.btn2} />
-                      </div>
+                      <span className={styles.tbBtn} aria-hidden="true">
+                        &gt;_
+                      </span>
+                      <span className={styles.tbBtn} aria-hidden="true">
+                        ✎
+                      </span>
+                      <DeskClock />
                     </div>
                   </div>
-                  <div className={styles.neck} />
-                  <div className={styles.footStand} />
-                </div>
-              </div>
-
-              <div
-                className={`${styles.part} ${styles.pKb} ${keyboard.dragging ? styles.dragging : ""} ${pulseHint ? styles.pulse : ""}`}
-                role="button"
-                tabIndex={0}
-                aria-label="Keyboard. Click for a clack, drag to move, arrow keys to nudge."
-                style={{ transform: `translate(${keyboard.offset.x}px, ${keyboard.offset.y}px)` }}
-                onPointerDown={keyboard.onPointerDown}
-                onPointerMove={keyboard.onPointerMove}
-                onPointerUp={keyboard.onPointerUp}
-                onPointerCancel={keyboard.onPointerCancel}
-                onKeyDown={keyboard.onKeyDown}
-              >
-                <span className={styles.ring} aria-hidden="true" />
-                <DragMeLabel />
-                <div className={styles.liftWrap}>
-                  <div className={styles.kbBase}>
-                    {Array.from({ length: 42 }).map((_, i) => (
-                      <i key={i} />
-                    ))}
-                    <i className={styles.kbSpace} />
+                  <div className={styles.chin}>
+                    <span className={styles.brand}>Graphite</span>
+                    <span className={styles.model}>MODEL 17″</span>
+                    <span className={styles.power}>
+                      <span className={styles.led} />
+                      <span className={styles.pbtn} />
+                    </span>
                   </div>
                 </div>
-              </div>
+                <div className={styles.neck} />
+                <div className={styles.footStand} />
+              </DeskPart>
 
-              <div
-                className={`${styles.part} ${styles.pMouse} ${mouseItem.dragging ? styles.dragging : ""} ${pulseHint ? styles.pulse : ""}`}
-                role="button"
-                tabIndex={0}
-                aria-label="Mouse. Click for a click, drag to move, arrow keys to nudge."
-                style={{ transform: `translate(${mouseItem.offset.x}px, ${mouseItem.offset.y}px)` }}
-                onPointerDown={mouseItem.onPointerDown}
-                onPointerMove={mouseItem.onPointerMove}
-                onPointerUp={mouseItem.onPointerUp}
-                onPointerCancel={mouseItem.onPointerCancel}
-                onKeyDown={mouseItem.onKeyDown}
+              <DeskPart
+                className={styles.pKb}
+                label="Keyboard. Click for a clack, drag to move, arrow keys to nudge."
+                drag={keyboard}
+                animate={animating}
+                pulse={pulseHint}
               >
-                <span className={styles.ring} aria-hidden="true" />
-                <DragMeLabel />
-                <div className={styles.liftWrap}>
-                  <div className={styles.mouseBody} />
+                <div className={styles.kbBase}>
+                  {Array.from({ length: 36 }).map((_, i) => (
+                    <i key={i} className={i === 11 ? styles.kbAccent : undefined} />
+                  ))}
+                  <i />
+                  <i />
+                  <i className={styles.kbSpace} />
+                  <i />
+                  <i />
                 </div>
-              </div>
+              </DeskPart>
 
-              <div
-                className={`${styles.part} ${styles.pMug} ${mug.dragging ? styles.dragging : ""} ${pulseHint ? styles.pulse : ""}`}
-                role="button"
-                tabIndex={0}
-                aria-label="Coffee mug. Click for a clink, drag to move, arrow keys to nudge."
-                style={{ transform: `translate(${mug.offset.x}px, ${mug.offset.y}px)` }}
-                onPointerDown={mug.onPointerDown}
-                onPointerMove={mug.onPointerMove}
-                onPointerUp={mug.onPointerUp}
-                onPointerCancel={mug.onPointerCancel}
-                onKeyDown={mug.onKeyDown}
+              <DeskPart
+                className={styles.pMouse}
+                label="Mouse. Click for a click, drag to move, arrow keys to nudge."
+                drag={mouseItem}
+                animate={animating}
+                pulse={pulseHint}
               >
-                <span className={styles.ring} aria-hidden="true" />
-                <DragMeLabel />
-                <div className={styles.liftWrap}>
-                  <div className={styles.steam} aria-hidden="true">
-                    <i />
-                    <i />
-                    <i />
-                  </div>
-                  <div className={styles.mugBody} />
+                <svg className={styles.cable} viewBox="0 0 30 26" aria-hidden="true">
+                  {/* From the mouse's nose, up and left into the monitor base. */}
+                  <path d="M0 26 C0 21.5 -4 20.2 -9 19.6 S-13.5 19 -14.5 18.4" />
+                </svg>
+                <div className={styles.mouseBody} />
+              </DeskPart>
+
+              <DeskPart
+                className={styles.pMug}
+                label="Coffee mug. Click for a clink, drag to move, arrow keys to nudge."
+                drag={mug}
+                animate={animating}
+                pulse={pulseHint}
+              >
+                <div className={styles.steam} aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
                 </div>
-              </div>
+                <div className={styles.mugBody} />
+              </DeskPart>
             </div>
           </div>
         </div>
 
         <div className={`${styles.hint} mono`}>
           <span>
-            scroll for my journey ↓ &nbsp;·&nbsp; everything on the desk can be dragged, and the
-            background can be doodled on
+            scroll for my journey ↓
+            <span className={styles.hintMore}>
+              {" "}
+              &nbsp;·&nbsp; everything on the desk can be dragged, and the background can be doodled
+              on
+            </span>
           </span>
         </div>
       </div>
@@ -329,30 +355,46 @@ export function Desk() {
       <button type="button" className={styles.resetDesk} onClick={resetDesk}>
         Reset desk
       </button>
-      <div className={styles.toolbarRight}>
-        <button
-          type="button"
-          className={styles.drawToggle}
-          aria-pressed={doodle.drawMode}
-          onClick={() => doodle.setDrawMode(!doodle.drawMode)}
-        >
-          ✎ Draw
-        </button>
-        <button type="button" className={styles.eraseBtn} onClick={doodle.clear}>
-          Erase
-        </button>
-      </div>
 
       <InsideComputer open={insideOpen} onClose={closeTerminal} />
     </section>
   );
 }
 
-function BlissWallpaper() {
+/**
+ * The exact Windows XP "Bliss" image, served through next/image from
+ * public/wallpaper-bliss.jpg. If the file is missing, the hand-drawn SVG
+ * underneath stays visible.
+ */
+function Wallpaper() {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className={styles.wp}>
+      <BlissFallback />
+      {!failed && process.env.NEXT_PUBLIC_HAS_WALLPAPER === "1" && (
+        <Image
+          className={styles.wpImg}
+          src="/wallpaper-bliss.jpg"
+          alt=""
+          fill
+          sizes="(max-width: 900px) 70vw, 440px"
+          loading="eager"
+          onError={() => setFailed(true)}
+          // An image that failed before hydration never fires onError, so check it here too.
+          ref={(img) => {
+            if (img && img.complete && img.naturalWidth === 0) setFailed(true);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function BlissFallback() {
   return (
     <svg
-      className={styles.wp}
-      viewBox="0 0 400 300"
+      className={styles.wpSvg}
+      viewBox="0 0 400 250"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
     >
@@ -375,24 +417,23 @@ function BlissWallpaper() {
           <feGaussianBlur stdDeviation="3.4" />
         </filter>
       </defs>
-      <rect width="400" height="300" fill="url(#deskSkyGradient)" />
+      <rect width="400" height="250" fill="url(#deskSkyGradient)" />
       <g fill="#fff" filter="url(#deskCloudBlur)" opacity=".95">
-        <ellipse cx="70" cy="58" rx="40" ry="11" />
-        <ellipse cx="108" cy="50" rx="28" ry="9" />
-        <ellipse cx="232" cy="46" rx="46" ry="12" />
-        <ellipse cx="305" cy="68" rx="38" ry="10" />
-        <ellipse cx="338" cy="40" rx="30" ry="8" />
-        <ellipse cx="176" cy="92" rx="34" ry="7" />
-        <ellipse cx="20" cy="104" rx="30" ry="7" />
-        <ellipse cx="270" cy="120" rx="44" ry="6" />
-        <ellipse cx="190" cy="132" rx="46" ry="5" />
+        <ellipse cx="70" cy="48" rx="40" ry="11" />
+        <ellipse cx="108" cy="40" rx="28" ry="9" />
+        <ellipse cx="232" cy="38" rx="46" ry="12" />
+        <ellipse cx="305" cy="58" rx="38" ry="10" />
+        <ellipse cx="338" cy="32" rx="30" ry="8" />
+        <ellipse cx="176" cy="80" rx="34" ry="7" />
+        <ellipse cx="20" cy="92" rx="30" ry="7" />
+        <ellipse cx="270" cy="104" rx="44" ry="6" />
       </g>
       <path
-        d="M-10 238 C40 176 120 138 212 136 C300 134 372 172 410 202 L410 300 L-10 300Z"
+        d="M-10 200 C40 148 120 114 212 112 C300 110 372 142 410 168 L410 250 L-10 250Z"
         fill="url(#deskHillGradient)"
       />
       <path
-        d="M-10 256 C90 232 250 240 410 264 L410 300 L-10 300Z"
+        d="M-10 214 C90 194 250 200 410 220 L410 250 L-10 250Z"
         fill="url(#deskFieldGradient)"
       />
     </svg>

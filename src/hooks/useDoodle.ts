@@ -1,18 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { RefObject, PointerEvent as ReactPointerEvent } from "react";
+
+/** How long a finger must rest before a touch starts drawing instead of scrolling. */
+const LONG_PRESS_MS = 280;
+/** Finger travel (px) before the long-press is abandoned and the page scrolls. */
+const SCROLL_SLOP = 8;
 
 export interface UseDoodleOptions {
   /** Returns the current stroke colour as an "r,g,b" triplet, theme-aware. */
   getStrokeColor: () => string;
   /**
-   * "always" draws on any pointer immediately (good for a small canvas like
-   * the footer doodle wall). "toggle" requires `drawMode` to be turned on
-   * before a touch pointer draws, so a finger can still scroll the page by
-   * default — used for the full-bleed desk pencil layer.
+   * "always": any pointer draws immediately (small canvas such as the footer).
+   * "longpress": mouse and pen draw immediately, but a finger must rest for a
+   * moment first, so a normal swipe still scrolls the page (full-bleed desk).
    */
-  touchActivation?: "always" | "toggle";
+  touchActivation?: "always" | "longpress";
   /** Called with a 0..1 "how fast is the pencil moving" value while drawing. */
   onStroke?: (speed: number) => void;
 }
@@ -21,10 +25,8 @@ export interface UseDoodleResult {
   onPointerDown: (e: ReactPointerEvent) => void;
   onPointerMove: (e: ReactPointerEvent) => void;
   onPointerUp: (e: ReactPointerEvent) => void;
+  onPointerCancel: (e: ReactPointerEvent) => void;
   clear: () => void;
-  drawMode: boolean;
-  setDrawMode: (on: boolean) => void;
-  touchAction: "none" | "pan-y";
 }
 
 /** Freehand doodle drawing on a canvas, theme-aware and DPR-correct. */
@@ -36,7 +38,8 @@ export function useDoodle(
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const drawingRef = useRef(false);
   const lastRef = useRef({ x: 0, y: 0 });
-  const [drawMode, setDrawMode] = useState(false);
+  const pendingRef = useRef<{ x: number; y: number; point: { x: number; y: number } } | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const resize = useCallback(() => {
     const canvas = canvasRef.current;
@@ -64,7 +67,7 @@ export function useDoodle(
       try {
         ctx.putImageData(snapshot, 0, 0);
       } catch {
-        // Size changed too much to safely restore; starting with a blank canvas is fine.
+        // Size changed too much to safely restore; a blank canvas is fine.
       }
     }
   }, [canvasRef]);
@@ -83,6 +86,17 @@ export function useDoodle(
     };
   }, [resize]);
 
+  // Once a touch has become a stroke, stop the browser from scrolling under it.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const block = (ev: TouchEvent) => {
+      if (drawingRef.current && ev.cancelable) ev.preventDefault();
+    };
+    canvas.addEventListener("touchmove", block, { passive: false });
+    return () => canvas.removeEventListener("touchmove", block);
+  }, [canvasRef]);
+
   const localPoint = useCallback(
     (e: ReactPointerEvent) => {
       const canvas = canvasRef.current;
@@ -93,22 +107,46 @@ export function useDoodle(
     [canvasRef]
   );
 
+  const cancelPending = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = null;
+    pendingRef.current = null;
+  }, []);
+
   const onPointerDown = useCallback(
     (e: ReactPointerEvent) => {
-      if (e.pointerType === "touch" && touchActivation === "toggle" && !drawMode) return;
+      const point = localPoint(e);
+      if (e.pointerType === "touch" && touchActivation === "longpress") {
+        pendingRef.current = { x: e.clientX, y: e.clientY, point };
+        timerRef.current = setTimeout(() => {
+          const pending = pendingRef.current;
+          if (!pending) return;
+          drawingRef.current = true;
+          lastRef.current = pending.point;
+          pendingRef.current = null;
+          timerRef.current = null;
+        }, LONG_PRESS_MS);
+        return;
+      }
       drawingRef.current = true;
-      lastRef.current = localPoint(e);
+      lastRef.current = point;
       try {
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
       } catch {
         // ignore
       }
     },
-    [drawMode, touchActivation, localPoint]
+    [touchActivation, localPoint]
   );
 
   const onPointerMove = useCallback(
     (e: ReactPointerEvent) => {
+      const pending = pendingRef.current;
+      if (pending) {
+        // Finger moved before the long-press fired: the user is scrolling.
+        if (Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > SCROLL_SLOP) cancelPending();
+        return;
+      }
       if (!drawingRef.current) return;
       const ctx = ctxRef.current;
       if (!ctx) return;
@@ -131,27 +169,25 @@ export function useDoodle(
       lastRef.current = p;
       onStroke?.(speed);
     },
-    [getStrokeColor, localPoint, onStroke]
+    [getStrokeColor, localPoint, onStroke, cancelPending]
   );
 
-  const onPointerUp = useCallback(() => {
+  const stop = useCallback(() => {
+    cancelPending();
+    if (drawingRef.current) onStroke?.(0);
     drawingRef.current = false;
-    onStroke?.(0);
-  }, [onStroke]);
+  }, [cancelPending, onStroke]);
 
   const clear = useCallback(() => {
     const canvas = canvasRef.current;
     const ctx = ctxRef.current;
-    if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (canvas && ctx) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+    }
   }, [canvasRef]);
 
-  return {
-    onPointerDown,
-    onPointerMove,
-    onPointerUp,
-    clear,
-    drawMode,
-    setDrawMode,
-    touchAction: touchActivation === "toggle" ? (drawMode ? "none" : "pan-y") : "pan-y",
-  };
+  return { onPointerDown, onPointerMove, onPointerUp: stop, onPointerCancel: stop, clear };
 }

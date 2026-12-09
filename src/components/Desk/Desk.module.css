@@ -1,10 +1,15 @@
+/* ============ ROOM + SURFACE ============ */
 .desk {
-  --w: max(240px, min(360px, 76vw, calc((100svh - 330px) * 0.8)));
-  --dh: calc(var(--w) * 0.46);
+  --w: max(240px, min(440px, 76vw, calc((100svh - 300px) * 1)));
+  --dh: calc(var(--w) * 0.5);
+  --cable: #6b7280;
   position: relative;
   overflow: hidden;
   background: var(--room3);
   cursor: var(--pencil-cursor, auto);
+}
+:global([data-theme="light"]) .desk {
+  --cable: #2b2f36;
 }
 .desk button {
   cursor: pointer;
@@ -13,9 +18,6 @@
 .room {
   position: relative;
   min-height: 100svh;
-  transition:
-    transform 1.25s cubic-bezier(0.7, 0, 0.2, 1),
-    background 0.5s;
   background: radial-gradient(
     ellipse 60% 55% at 72% 42%,
     var(--room1) 0,
@@ -33,70 +35,23 @@
   mask-image: linear-gradient(#000 40%, transparent 80%);
 }
 
-.doodleLayer {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-  touch-action: pan-y;
-}
-.doodleLayer.drawOn {
-  touch-action: none;
-}
-
-.toolbarRight {
-  position: absolute;
-  right: clamp(14px, 3vw, 28px);
-  top: calc(env(safe-area-inset-top, 0px) + 60px);
-  z-index: 5;
-  display: flex;
-  gap: 8px;
-}
-.drawToggle,
-.eraseBtn {
-  background: #00000055;
-  color: var(--copy-h);
-  border: 1px solid var(--ft-line);
-  border-radius: 99px;
-  padding: 8px 14px;
-  font: 11px var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  backdrop-filter: blur(6px);
-}
-.drawToggle[aria-pressed="true"] {
-  background: var(--sec);
-  color: var(--sec-ink);
-}
-
-.resetDesk {
-  position: absolute;
-  left: clamp(14px, 3vw, 28px);
-  top: calc(env(safe-area-inset-top, 0px) + 60px);
-  z-index: 5;
-  background: #00000055;
-  color: var(--copy-h);
-  border: 1px solid var(--ft-line);
-  border-radius: 99px;
-  padding: 8px 14px;
-  font: 11px var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  backdrop-filter: blur(6px);
-}
-
+/* One continuous surface: the wall fades into the desk with no edge, border or
+   shadow line. Objects get their own soft contact shadows instead. */
 .dsk {
   position: absolute;
-  left: -5%;
-  right: -5%;
+  left: 0;
+  right: 0;
   bottom: 0;
-  height: var(--dh);
-  background: linear-gradient(var(--dsk1), var(--dsk2) 70%);
-  border-top: 2px solid var(--dskline);
-  box-shadow: 0 -30px 80px #0006;
-  transition: background 0.5s;
-  z-index: 1;
+  height: calc(var(--dh) + 90px);
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent 0,
+    color-mix(in srgb, var(--dsk1) 55%, transparent) 38%,
+    var(--dsk1) 62%,
+    var(--dsk2) 100%
+  );
 }
 .dsk::after {
   content: "";
@@ -105,11 +60,43 @@
   background: repeating-linear-gradient(
     90deg,
     #0000 0 70px,
-    #0000000f 70px 71px,
+    #00000010 70px 71px,
     #ffffff08 71px 72px
   );
+  mask-image: linear-gradient(to bottom, transparent 20%, #000 70%);
 }
 
+.doodleLayer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  touch-action: pan-y;
+}
+
+.resetDesk {
+  position: absolute;
+  left: clamp(14px, 3vw, 28px);
+  top: calc(env(safe-area-inset-top, 0px) + 60px);
+  z-index: 30;
+  background: #00000055;
+  color: var(--copy-h);
+  border: 1px solid var(--ft-line);
+  border-radius: 99px;
+  padding: 8px 14px;
+  font: 11px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  backdrop-filter: blur(6px);
+}
+.resetDesk:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+/* ============ COPY ============ */
 .dgrid {
   position: relative;
   z-index: 2;
@@ -121,7 +108,7 @@
   align-items: end;
   gap: 34px;
   padding: 96px clamp(18px, 5vw, 72px) 28px;
-  /* Lets clicks/drags on empty desk space fall through to the doodle canvas below. */
+  /* Empty space falls through to the doodle canvas below. */
   pointer-events: none;
 }
 .copy {
@@ -181,9 +168,11 @@
   box-shadow: 4px 4px 0 color-mix(in srgb, var(--sec) 30%, transparent);
   transition:
     transform 0.2s,
-    box-shadow 0.2s;
+    box-shadow 0.2s,
+    background 0.2s;
 }
 .boot:hover {
+  background: var(--accent-hover);
   transform: translate(-2px, -2px);
   box-shadow: 6px 6px 0 color-mix(in srgb, var(--sec) 40%, transparent);
 }
@@ -201,8 +190,14 @@
 }
 @media (max-width: 520px) {
   .hint {
-    padding: 0 14px 0 150px;
+    padding: 0 14px 0 130px;
     text-align: left;
+  }
+  .hint .hintMore {
+    display: none;
+  }
+  .dgrid {
+    padding-bottom: 48px;
   }
 }
 .hint span {
@@ -210,6 +205,7 @@
   animation: bob 1.6s ease-in-out infinite;
 }
 
+/* ============ THE DESK SET ============ */
 .stage {
   display: flex;
   justify-content: center;
@@ -220,7 +216,7 @@
   font-size: calc(var(--w) / 100);
   position: relative;
   width: var(--w);
-  height: calc(var(--w) * 1.36);
+  height: calc(var(--w) * 1.18);
 }
 
 .part {
@@ -237,63 +233,48 @@
   cursor: grabbing;
   z-index: 20;
 }
-.liftWrap {
+.part.animating {
+  transition: transform 0.55s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+
+/* Soft contact shadow under every object (it does not lift with the object). */
+.contact {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: -0.9em;
+  height: 2.2em;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #000000a6, #0000 70%);
+  filter: blur(0.35em);
+  pointer-events: none;
+}
+
+/* Hover/focus: the effect follows the object's silhouette (drop-shadow), the
+   object lifts 2px, and a small round four-arrow icon fades in beside it. */
+.lift {
+  position: relative;
   transition:
     transform 0.2s,
     filter 0.2s;
 }
-.part:hover .liftWrap,
-.part:focus-visible .liftWrap {
+/* Parts whose body is absolutely positioned need the wrapper to fill the part. */
+.pMouse .lift,
+.pMug .lift {
+  position: absolute;
+  inset: 0;
+}
+.part:hover .lift,
+.part:focus-visible .lift {
   transform: translateY(-2px);
-  filter: drop-shadow(0 0.6em 0.5em #0006);
+  filter: drop-shadow(0 0 0.9em var(--accent-glow)) drop-shadow(0 0.7em 0.6em #0007);
+}
+.part.dragging .lift {
+  transform: translateY(-4px);
+  filter: drop-shadow(0 0 1.1em var(--accent-glow)) drop-shadow(0 1.6em 1.4em #0007);
+}
+.part.wiggle .lift {
   animation: wiggle 0.5s ease-in-out;
-}
-.part.dragging .liftWrap {
-  transform: none;
-  filter: drop-shadow(0 1.6em 1.4em #0005);
-  animation: none;
-}
-.ring {
-  position: absolute;
-  inset: -0.5em;
-  border: 2px dashed var(--sec);
-  border-radius: 1em;
-  opacity: 0;
-  transition: opacity 0.2s;
-  pointer-events: none;
-}
-.part:hover .ring,
-.part:focus-visible .ring,
-.part.dragging .ring {
-  opacity: 0.85;
-}
-.part.pulse .ring {
-  opacity: 0.9;
-  animation: pulseRing 1.2s ease-out 3;
-}
-.dragHint {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 0.4em);
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 0.3em;
-  background: #17171ad9;
-  color: #fff;
-  font: 700 0.62em var(--typ);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 0.35em 0.6em;
-  border-radius: 0.4em;
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity 0.2s;
-  pointer-events: none;
-}
-.part:hover .dragHint,
-.part:focus-visible .dragHint {
-  opacity: 1;
 }
 @keyframes wiggle {
   0%,
@@ -301,23 +282,63 @@
     transform: translateY(-2px) rotate(0);
   }
   25% {
-    transform: translateY(-2px) rotate(-3deg);
+    transform: translateY(-2px) rotate(-1.6deg);
   }
   75% {
-    transform: translateY(-2px) rotate(3deg);
+    transform: translateY(-2px) rotate(1.6deg);
   }
 }
-@keyframes pulseRing {
+
+.grab {
+  position: absolute;
+  top: -10px;
+  right: -12px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow:
+    0 2px 8px #0007,
+    0 0 0 2px #0000002e;
+  opacity: 0;
+  transform: scale(0.7);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+  pointer-events: none;
+}
+.grab svg {
+  width: 14px;
+  height: 14px;
+}
+.part:hover .grab,
+.part:focus-visible .grab,
+.part.dragging .grab {
+  opacity: 1;
+  transform: none;
+}
+/* Touch: a one-time pulse hint on the keyboard, mouse and mug. */
+.part.pulse .grab {
+  animation: pulseIcon 1.2s ease-out 3;
+}
+@keyframes pulseIcon {
   0% {
-    opacity: 0.9;
-    transform: scale(1);
+    opacity: 1;
+    transform: scale(0.8);
+    box-shadow: 0 0 0 0 var(--accent-glow);
   }
   70% {
-    opacity: 0;
-    transform: scale(1.08);
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 14px #0000;
   }
   100% {
     opacity: 0;
+    transform: scale(1);
   }
 }
 
@@ -326,112 +347,100 @@
   top: 0;
   width: 100em;
   touch-action: pan-y;
-  cursor: pointer;
 }
 .pKb {
-  left: 0;
-  top: 107em;
-  width: 66em;
+  left: 6em;
+  top: 93em;
+  width: 62em;
 }
 .pMouse {
-  left: 70em;
-  top: 111em;
-  width: 9em;
-  height: 14em;
+  left: 81em;
+  top: 92.5em;
+  width: 10em;
+  height: 16em;
 }
 .pMug {
-  left: 83em;
-  top: 111em;
-  width: 14em;
-  height: 14em;
+  left: 82em;
+  top: 70em;
+  width: 11.5em;
+  height: 11.5em;
+}
+.pad {
+  position: absolute;
+  left: 72em;
+  top: 88.5em;
+  width: 28em;
+  height: 24em;
+  border-radius: 1.3em;
+  background: linear-gradient(145deg, #3a3e48, #1b1d23);
+  box-shadow:
+    inset 0 0 0 0.15em #ffffff1f,
+    0 0.5em 0.9em #0008;
+  pointer-events: none;
 }
 
+/* ============ MONITOR: 2009-2011 widescreen LCD (16:10) ============ */
 .mon {
   position: relative;
-  padding: 4.4em 4.6em 3.2em;
-  border-radius: 4.2em 4.2em 2.8em 2.8em;
-  background: linear-gradient(160deg, #f1f3f6, #cdd2d9 55%, #a7aeb8);
+  padding: 1.7em 1.7em 0;
+  border-radius: 1.9em 1.9em 0.9em 0.9em;
+  background: linear-gradient(158deg, #2f3238 0%, #121317 34%, #050506 100%);
   box-shadow:
-    inset 0 0.4em 0 #fff,
-    inset 0 -1em 2em #0002,
-    0 3em 6em #0009,
-    0 0 12em color-mix(in srgb, var(--secD) 14%, transparent);
-  transition:
-    box-shadow 0.4s,
-    filter 0.4s;
+    inset 0 0 0 0.14em #3b3e46,
+    inset 0 0.3em 0.5em #ffffff26,
+    0 2.4em 4.5em #0009;
 }
-.pMon:hover .mon,
-.pMon:focus-visible .mon {
-  box-shadow:
-    inset 0 0.4em 0 #fff,
-    inset 0 -1em 2em #0002,
-    0 3em 6em #0009,
-    0 0 18em color-mix(in srgb, var(--secD) 45%, transparent);
-  filter: brightness(1.04);
-}
-.mon::before,
+/* thin silver lower edge */
 .mon::after {
   content: "";
   position: absolute;
-  top: 1.6em;
-  width: 1.3em;
-  height: 1.3em;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff, #8e96a1);
-  box-shadow: 0 0.2em 0.3em #0004;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0.5em;
+  border-radius: 0 0 0.9em 0.9em;
+  background: linear-gradient(#eef1f5, #8a919c);
 }
-.mon::before {
-  left: 1.8em;
-}
-.mon::after {
-  right: 1.8em;
-}
-.bez {
-  padding: 2.2em;
-  border-radius: 3.2em;
-  background: #0b0c0f;
-  box-shadow:
-    inset 0 0 3em #000,
-    0 0.3em 0 #fff9,
-    inset 0 0 0 0.3em #2a2d33;
-}
-.scr {
+.screen {
   position: relative;
-  aspect-ratio: 4/3;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
-  border-radius: 1.3em/1.1em;
+  border-radius: 0.5em;
+  background: #02040a;
+  box-shadow:
+    inset 0 0 0 0.12em #000,
+    0 0 0 0.12em #1c1e24;
   font-size: 3em;
-  background: #1b62d8;
   font-family: var(--ui);
 }
-.scr .wp {
+.wp {
+  position: absolute;
+  inset: 0;
+}
+.wpSvg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.scr::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(#0000 0 0.1em, #0000001c 0.1em 0.16em);
-  pointer-events: none;
-  z-index: 4;
+.wpImg {
+  object-fit: cover;
 }
-.scr::after {
+/* glass: one light source from the top-left, scanline-free for a clean LCD */
+.screen::after {
   content: "";
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(115deg, #ffffff30 0, #ffffff00 30%),
-    radial-gradient(ellipse at 50% 50%, #0000 60%, #0007 100%);
+  z-index: 6;
   pointer-events: none;
-  z-index: 4;
+  background:
+    linear-gradient(122deg, #ffffff38 0, #ffffff12 22%, #ffffff00 23%),
+    radial-gradient(ellipse at 50% 55%, #0000 62%, #00000050 100%);
 }
 .icons {
   position: absolute;
-  left: 4%;
-  top: 6%;
+  left: 3%;
+  top: 5%;
   display: grid;
   gap: 0.7em;
   z-index: 2;
@@ -441,7 +450,9 @@
   text-align: center;
   color: #fff;
   font-size: 0.62em;
-  text-shadow: 0 1px 2px #000b;
+  text-shadow:
+    0 0 3px #000c,
+    0 1px 2px #000b;
   line-height: 1.2;
 }
 .ic b {
@@ -450,24 +461,24 @@
   width: 3.4em;
   height: 3.4em;
   margin: 0 auto 0.3em;
-  border-radius: 0.5em;
+  border-radius: 0.55em;
   font: 700 1.3em var(--typ);
-  color: #7dff9a;
-  background: linear-gradient(#2b2f36, #0d0f13);
-  border: 0.1em solid #ffffff55;
+  color: #c9b8ff;
+  background: linear-gradient(#323744, #0d0f13);
+  border: 0.1em solid #ffffff66;
   box-shadow: 0 0.2em 0.4em #0006;
 }
 .ic b.icPen {
-  color: #4a3f20;
-  background: linear-gradient(#f6efd8, #d9cfae);
+  color: #4a3f6b;
+  background: linear-gradient(#fafafa, #d8dce6);
   border-color: #fff;
 }
 .bln {
   position: absolute;
-  right: 3%;
-  bottom: 16%;
+  right: 2.5%;
+  bottom: 17%;
   z-index: 3;
-  background: #ffffe1;
+  background: #f4f6ff;
   color: #111;
   border: 1px solid #444;
   border-radius: 0.7em;
@@ -485,7 +496,7 @@
   right: 1.6em;
   bottom: -0.55em;
   border: 0.5em solid transparent;
-  border-top-color: #ffffe1;
+  border-top-color: #f4f6ff;
   border-bottom: 0;
 }
 .bln small {
@@ -498,194 +509,271 @@
     transform: none;
   }
 }
+
+/* Windows 7 Aero-style translucent taskbar */
 .tb {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 12%;
-  z-index: 3;
-  display: flex;
-  align-items: stretch;
-  justify-content: space-between;
-  background: linear-gradient(#3f8cf4, #245edb 45%, #1b4fc4);
-  box-shadow: 0 -1px 0 #86b8ff;
-}
-.tbStart {
+  height: 13%;
+  z-index: 4;
   display: flex;
   align-items: center;
-  padding: 0 1.1em 0 0.8em;
-  font: italic 700 0.85em var(--ui);
+  gap: 0.5em;
+  padding: 0 0.6em 0 0.35em;
+  background: linear-gradient(180deg, #c8dcf099 0%, #6e93bf8c 46%, #1b3d6b99 50%, #3a679dad 100%);
+  backdrop-filter: blur(0.5em);
+  border-top: 1px solid #ffffff99;
+  box-shadow: inset 0 1px 0 #ffffff59;
+}
+.orb {
+  position: relative;
+  flex: none;
+  width: 2.1em;
+  height: 2.1em;
+  margin-top: -0.25em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #bfe7ff 0, #3c93e6 38%, #0d4ca6 74%, #082b66 100%);
+  box-shadow:
+    0 0 0 0.08em #ffffffb3,
+    0 0.12em 0.3em #000a,
+    inset 0 -0.2em 0.3em #00000066;
+  display: grid;
+  place-items: center;
+}
+.orb i {
+  display: block;
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 0.1em;
+  background: #fff;
+  opacity: 0.92;
+}
+.orbFlag {
+  display: grid;
+  grid-template-columns: repeat(2, 0.5em);
+  gap: 0.08em;
+  transform: rotate(-8deg);
+}
+.orbFlag i:nth-child(2) {
+  background: #d6ecff;
+}
+.orbFlag i:nth-child(3) {
+  background: #bcd9f7;
+}
+.orbFlag i:nth-child(4) {
+  background: #e9f4ff;
+}
+.tbBtn {
+  flex: none;
+  width: 1.7em;
+  height: 1.5em;
+  border-radius: 0.3em;
+  display: grid;
+  place-items: center;
+  font: 700 0.62em var(--typ);
   color: #fff;
-  background: linear-gradient(#5cc04c, #2e8c24);
-  border-radius: 0 1.2em 1.2em 0;
-  text-shadow: 1px 1px 0 #0006;
-  box-shadow: inset 0 1px 0 #9bea8c;
+  background: linear-gradient(#ffffff40, #ffffff10);
+  border: 1px solid #ffffff66;
+  box-shadow: inset 0 1px 0 #ffffff66;
 }
 .tbClock {
-  display: flex;
-  align-items: center;
-  padding: 0 0.9em;
+  margin-left: auto;
+  padding: 0 0.3em;
   font-size: 0.62em;
   color: #fff;
-  background: linear-gradient(#18a4ea, #0b73c9);
-  border-left: 1px solid #0a4fa8;
+  text-shadow: 0 1px 2px #000a;
 }
-.hw {
+
+/* chin: brand, model, power LED and button */
+.chin {
+  position: relative;
+  z-index: 1;
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  margin: 2.4em 1em 0;
-  font: 2.3em var(--typ);
-  color: #4a525d;
+  height: 4.1em;
+  padding: 0 2.2em 0.4em;
+  color: #9aa1ad;
 }
-.hwLogo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3em;
-  font: italic 800 1.1em var(--serif);
-  letter-spacing: -0.04em;
-  color: #2d333c;
+.brand {
+  font: italic 600 1.7em var(--serif);
+  letter-spacing: -0.02em;
+  color: #c5cad3;
 }
-.hwLogo i {
-  display: inline-block;
-  width: 0.35em;
-  height: 0.35em;
-  border-radius: 50%;
-  background: var(--secD);
-  box-shadow: 0 0 0.6em var(--secD);
+.model {
+  font: 1.35em var(--typ);
+  letter-spacing: 0.22em;
+  color: #6f7683;
 }
-.mdl {
-  letter-spacing: 0.2em;
-  opacity: 0.8;
-}
-.hr {
+.power {
   display: flex;
   align-items: center;
-  gap: 0.9em;
+  gap: 1em;
 }
 .led {
-  width: 0.7em;
-  height: 0.7em;
+  width: 0.8em;
+  height: 0.8em;
   border-radius: 50%;
-  background: #2ee6a8;
-  box-shadow: 0 0 0.9em #2ee6a8;
+  background: var(--accent-on-dark);
+  box-shadow: 0 0 0.9em var(--accent-on-dark);
   animation: pulse-blink 2.4s infinite;
 }
-.btn2 {
-  width: 1.1em;
-  height: 0.7em;
-  border-radius: 0.25em;
-  background: linear-gradient(#e2e6ec, #9aa2ad);
-  border: 0.08em solid #7c848f;
-  box-shadow: 0 0.1em 0.1em #fff9;
+.pbtn {
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  background: linear-gradient(#cfd4dc, #6f7683);
+  box-shadow:
+    0 0.1em 0.2em #000a,
+    inset 0 0.1em 0 #ffffffaa;
 }
+
+/* slim angled stand + low base */
 .neck {
-  width: 30em;
-  height: 5.4em;
+  width: 15em;
+  height: 12.4em;
   margin: 0 auto;
-  background: linear-gradient(90deg, #9aa1ab, #e4e8ee 40%, #8d949f);
-  box-shadow: inset 0 1em 2em #0005;
+  background: linear-gradient(90deg, #3d4048, #a2a8b2 42%, #50545d);
+  clip-path: polygon(33% 0, 67% 0, 84% 100%, 16% 100%);
 }
 .footStand {
-  width: 54em;
-  height: 4em;
-  margin: 0 auto;
-  border-radius: 50% 50% 3em 3em/80% 80% 20% 20%;
-  background: linear-gradient(#dfe3e9, #9aa1ab);
-  box-shadow: 0 2em 3em #0008;
+  position: relative;
+  width: 46em;
+  height: 3.2em;
+  margin: -0.4em auto 0;
+  border-radius: 50% 50% 48% 48% / 70% 70% 30% 30%;
+  background: linear-gradient(#b9bec8, #4a4e57 78%, #2a2c32);
+  box-shadow: inset 0 0.2em 0 #ffffffa6;
 }
+
+/* ============ KEYBOARD: slim silver deck, black chiclet keys ============ */
 .kbBase {
   display: grid;
-  grid-template-columns: repeat(14, 1fr);
-  gap: 0.8em;
-  padding: 1.9em;
-  border-radius: 1.8em;
-  background: linear-gradient(#e8ebf0, #aeb5bf);
-  transform: perspective(60em) rotateX(30deg);
+  grid-template-columns: repeat(12, 1fr);
+  gap: 0.6em;
+  padding: 1.4em 1.5em 1.7em;
+  border-radius: 1.1em;
+  background: linear-gradient(160deg, #eef1f5, #a7aeb9);
+  transform: perspective(70em) rotateX(26deg);
   transform-origin: 50% 100%;
   box-shadow:
-    0 1.6em 0 #7d8590,
-    0 3em 4em #0007;
+    0 0.8em 0 #7b828d,
+    0 1.6em 1.4em #0006,
+    inset 0 0.2em 0 #ffffffcc;
 }
 .kbBase i {
   display: block;
-  height: 2.4em;
+  height: 2.3em;
   border-radius: 0.45em;
-  background: linear-gradient(#fff, #d3d8df);
-  box-shadow: 0 0.4em 0 #8d95a0;
+  background: linear-gradient(#41454e, #1c1e23);
+  box-shadow:
+    0 0.25em 0 #08090b,
+    inset 0 0.12em 0 #ffffff29;
 }
-.kbBase i:nth-child(5n) {
-  background: linear-gradient(#bfc6d0, #98a1ad);
+.kbBase i.kbAccent {
+  background: linear-gradient(var(--accent-on-dark), #7c5fd6);
 }
-.kbBase i:nth-child(13) {
-  background: linear-gradient(var(--secD), #2fb8a3);
+.kbBase i.kbSpace {
+  grid-column: span 8;
 }
-.kbSpace {
-  grid-column: 3/13;
-}
+
+/* ============ MOUSE: optical, with cable, on a pad ============ */
 .mouseBody {
+  position: relative;
   width: 100%;
   height: 100%;
-  border-radius: 4.8em 4.8em 4em 4em;
-  background: linear-gradient(#f4f6f9, #b4bbc5);
+  border-radius: 48% 48% 44% 44% / 40% 40% 56% 56%;
+  background: linear-gradient(150deg, #ffffff, #c4cad4 60%, #8f97a3);
+  border: 0.14em solid #4d535d;
   box-shadow:
-    0 1.6em 2em #0007,
-    inset 0 -0.8em 1em #0002;
-  position: relative;
+    0 0.9em 1em #0009,
+    inset 0 -0.6em 0.8em #00000026,
+    inset 0 0.3em 0.3em #ffffffcc;
 }
 .mouseBody::before {
   content: "";
   position: absolute;
   left: 50%;
   top: 0;
-  width: 0.15em;
-  height: 5.4em;
-  background: #7d8590;
+  width: 0.14em;
+  height: 44%;
+  margin-left: -0.07em;
+  background: #4d535d;
 }
 .mouseBody::after {
   content: "";
   position: absolute;
   left: 50%;
-  top: 1.6em;
-  width: 1.1em;
-  height: 2.2em;
-  margin-left: -0.55em;
-  border-radius: 0.6em;
-  background: linear-gradient(var(--secD), #2fb8a3);
+  top: 14%;
+  width: 1.3em;
+  height: 2.4em;
+  margin-left: -0.65em;
+  border-radius: 0.7em;
+  background: linear-gradient(var(--accent-on-dark), #7c5fd6);
+  box-shadow: 0 0 0 0.12em #4d535d;
 }
+.cable {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 30em;
+  height: 26em;
+  margin-left: -0.5em;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--cable);
+  stroke-width: 0.55em;
+  stroke-linecap: round;
+}
+
+/* ============ MUG: plain ceramic, no initials ============ */
 .mugBody {
   position: absolute;
   inset: 0;
-  border-radius: 1em 1em 4em 4em;
-  background: linear-gradient(90deg, #d9dde4, #fff 40%, #c2c8d1);
-  box-shadow: 0 1.6em 2em #0007;
+  border-radius: 0.9em 0.9em 3.6em 3.6em;
+  background: linear-gradient(90deg, #cfd4dc, #ffffff 38%, #b9c0cb);
+  box-shadow:
+    0 1.2em 1.6em #0008,
+    inset 0 0.4em 0 #ffffffcc;
 }
 .mugBody::before {
   content: "";
   position: absolute;
-  right: -4.6em;
-  top: 2.6em;
-  width: 5.8em;
-  height: 6.4em;
-  border: 1.4em solid #e3e7ed;
+  right: -4.2em;
+  top: 2.4em;
+  width: 5.4em;
+  height: 6em;
+  border: 1.3em solid #dfe3ea;
   border-left: 0;
-  border-radius: 0 5em 5em 0;
+  border-radius: 0 4.8em 4.8em 0;
+}
+.mugBody::after {
+  content: "";
+  position: absolute;
+  left: 0.7em;
+  right: 0.7em;
+  top: 0.5em;
+  height: 1.6em;
+  border-radius: 50%;
+  background: linear-gradient(#5b3a26, #2c1b11);
 }
 .steam {
   position: absolute;
-  left: 2em;
-  top: -9em;
-  width: 9em;
-  height: 11em;
+  left: 1.6em;
+  top: -8em;
+  width: 8em;
+  height: 10em;
   opacity: 0.55;
   pointer-events: none;
 }
 .steam i {
   position: absolute;
   bottom: 0;
-  width: 1em;
-  height: 9em;
+  width: 0.9em;
+  height: 8em;
   border-radius: 50%;
   background: linear-gradient(#fff0, var(--steam));
   filter: blur(0.6em);
@@ -695,11 +783,11 @@
   left: 1em;
 }
 .steam i:nth-child(2) {
-  left: 4em;
+  left: 3.6em;
   animation-delay: 1.2s;
 }
 .steam i:nth-child(3) {
-  left: 7em;
+  left: 6.2em;
   animation-delay: 2.2s;
 }
 @keyframes steamRise {
@@ -711,7 +799,7 @@
     opacity: 0.8;
   }
   100% {
-    transform: translateY(-7em) scaleX(2);
+    transform: translateY(-6em) scaleX(2);
     opacity: 0;
   }
 }
@@ -719,7 +807,15 @@
 @media (prefers-reduced-motion: reduce) {
   .steam i,
   .led,
-  .bln {
+  .bln,
+  .hint span {
     animation: none;
+  }
+  .bln {
+    opacity: 1;
+    transform: none;
+  }
+  .part.animating {
+    transition: none;
   }
 }
