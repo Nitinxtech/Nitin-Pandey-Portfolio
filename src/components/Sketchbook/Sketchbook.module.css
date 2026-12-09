@@ -1,0 +1,131 @@
+.page {
+  position: relative;
+  background: #e9e4d4;
+  color: #17171a;
+  border-radius: 4px;
+  padding: 22px 20px 20px;
+  box-shadow:
+    8px 10px 0 var(--tline),
+    0 20px 50px #0006;
+  transform: rotate(0.6deg);
+  overflow: auto;
+  align-self: start;
+  max-height: 100%;
+}
+@media (min-width: 900px) {
+  .page {
+    align-self: center;
+  }
+}
+.tape {
+  position: absolute;
+  left: 50%;
+  top: -12px;
+  width: 100px;
+  height: 24px;
+  margin-left: -50px;
+  background: #d9c98f99;
+  transform: rotate(-3deg);
+  box-shadow: 0 1px 3px #0003;
+}
+.pageHead {
+  font: 700 10px var(--typ);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #6b675c;
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 2px solid #17171a;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+.canvasWrap {
+  position: relative;
+  background: #efeadb;
+  box-shadow: inset 0 0 30px #0002;
+  border: 1px solid #17171a33;
+}
+.canvasWrap canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 42svh;
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+}
+@media (min-width: 900px) {
+  .canvasWrap canvas {
+    max-height: 44svh;
+  }
+}
+.pen {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  z-index: 2;
+}
+.pen.active {
+  opacity: 1;
+}
+.penSvg {
+  position: absolute;
+  left: -5px;
+  top: -104px;
+  width: 11px;
+  height: 110px;
+  overflow: visible;
+  transform-origin: 5px 104px;
+  filter: drop-shadow(4px 6px 3px #0005);
+}
+.caption {
+  font: 10px var(--typ);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6b675c;
+  margin: 8px 0 10px;
+}
+.info {
+  display: grid;
+  gap: 0;
+}
+.info div {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 1px dotted #17171a55;
+  padding: 6px 0;
+  font: 13px var(--typ);
+}
+.info div:last-child {
+  border-bottom: 0;
+}
+.info dt {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #6b675c;
+  flex: none;
+}
+.info dd {
+  font-weight: 700;
+  text-align: right;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.uploadBtn {
+  margin-top: 10px;
+  font: 10px var(--typ);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #6b675c;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  padding: 0;
+}
