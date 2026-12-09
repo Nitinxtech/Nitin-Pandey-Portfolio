@@ -11,6 +11,8 @@ function makeContext(overrides: Partial<CommandContext> = {}): CommandContext {
     openPhotoPicker: vi.fn(),
     leaveTerminal: vi.fn(),
     enterJourney: vi.fn(),
+    resumeAvailable: true,
+    downloadResume: vi.fn(),
     history: [],
     ...overrides,
   };
@@ -92,5 +94,27 @@ describe("runCommand", () => {
     const outcome = runCommand("sudo rm -rf /", makeContext());
     const nodes = outcome!.nodes as { tone?: string }[];
     expect(nodes[0]?.tone).toBe("err");
+  });
+
+  it("downloads the resume when it exists", () => {
+    const ctx = makeContext({ resumeAvailable: true });
+    const outcome = runCommand("resume", ctx);
+    expect(ctx.downloadResume).toHaveBeenCalledOnce();
+    expect(outcome?.notFound).toBe(false);
+  });
+
+  it("explains that the resume is missing instead of linking to a 404", () => {
+    const ctx = makeContext({ resumeAvailable: false });
+    const outcome = runCommand("resume", ctx);
+    expect(ctx.downloadResume).not.toHaveBeenCalled();
+    const nodes = outcome!.nodes as { text: string; tone?: string }[];
+    expect(nodes[0]?.tone).toBe("err");
+    expect(nodes[0]?.text).toMatch(/not available yet/);
+  });
+
+  it("shows the phone number in contact output", () => {
+    const outcome = runCommand("contact", makeContext());
+    const nodes = outcome!.nodes as { text?: string }[];
+    expect(nodes.some((n) => n.text?.includes("+91 9971457889"))).toBe(true);
   });
 });

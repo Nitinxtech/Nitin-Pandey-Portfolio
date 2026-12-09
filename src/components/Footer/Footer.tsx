@@ -5,6 +5,7 @@ import { site } from "@/data/content";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useDoodle } from "@/hooks/useDoodle";
 import { useSound } from "@/hooks/useSound";
+import { useResume } from "@/hooks/useResume";
 import { scrollToSection } from "@/lib/scroll";
 import styles from "./Footer.module.css";
 
@@ -34,6 +35,7 @@ function LocalClock() {
 export function Footer() {
   const { theme } = useTheme();
   const sound = useSound();
+  const resume = useResume();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const giantRef = useRef<HTMLDivElement>(null);
   const swooshRef = useRef<SVGSVGElement>(null);
@@ -112,6 +114,14 @@ export function Footer() {
           <div>
             <h5>Say hello</h5>
             <a href={`mailto:${site.email}`}>{site.email}</a>
+            <a href={`tel:${site.phone.replace(/\s/g, "")}`}>{site.phone}</a>
+            {resume.available ? (
+              <a href={site.resumePath} download="Nitin-Pandey-Resume.pdf">
+                Download resume ↓
+              </a>
+            ) : (
+              <span className={styles.soon}>resume · coming soon</span>
+            )}
             <a
               href="#contact"
               onClick={(e) => {

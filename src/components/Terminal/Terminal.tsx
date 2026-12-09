@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useSketchFace } from "@/contexts/SketchContext";
 import { useSound } from "@/hooks/useSound";
+import { useResume } from "@/hooks/useResume";
 import { scrollToSection } from "@/lib/scroll";
 import { SUGGESTED_COMMANDS, listCommandNames, runCommand } from "@/lib/terminal/commands";
 import type { CommandContext, TerminalNode } from "@/lib/terminal/types";
@@ -144,6 +145,7 @@ function renderNode(node: TerminalNode, faceUrl: string | null) {
 export function Terminal({ active, onExit, playSketch, openPhotoPicker }: TerminalProps) {
   const { toggle: toggleThemeOrigin, theme } = useTheme();
   const sound = useSound();
+  const resume = useResume();
   const { faceUrl } = useSketchFace();
   const [lines, setLines] = useState<DisplayLine[]>([]);
   const [value, setValue] = useState("");
@@ -190,9 +192,11 @@ export function Terminal({ active, onExit, playSketch, openPhotoPicker }: Termin
       openPhotoPicker,
       leaveTerminal: onExit,
       enterJourney: () => scrollToSection("journey", { center: true }),
+      resumeAvailable: resume.available,
+      downloadResume: resume.download,
       history: history.current,
     };
-  }, [toggleThemeOrigin, theme, sound, playSketch, openPhotoPicker, onExit]);
+  }, [toggleThemeOrigin, theme, sound, resume, playSketch, openPhotoPicker, onExit]);
 
   const runLine = useCallback(
     (raw: string) => {

@@ -156,3 +156,9 @@
   color: var(--ft-mut);
   letter-spacing: 0.08em;
 }
+
+.soon {
+  display: block;
+  font: 15px/1.9 var(--typ);
+  color: var(--ft-mut);
+}

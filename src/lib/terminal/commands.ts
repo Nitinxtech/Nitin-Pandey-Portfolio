@@ -10,6 +10,7 @@ export const HELP_ROWS: [string, string][] = [
   ["skills", "the toolkit"],
   ["education", "how it started"],
   ["contact", "write to me"],
+  ["resume", "download my resume"],
   ["sketch", "watch the portrait being drawn"],
   ["neofetch", "system card"],
   ["ls · cat <file>", "browse the files"],
@@ -22,11 +23,11 @@ export const HELP_ROWS: [string, string][] = [
 
 function profileLines(): string[] {
   return [
-    `${site.name}`,
-    `${site.role} at CG Infinity, ${site.city}.`,
-    "I build web, mobile and the systems underneath: React, React Native, Node.js and .NET.",
-    "B.Tech CSE (CGPA 8.29) · AZ-900 · 500+ DSA problems.",
-    "Hackathons: 1st runner-up (2025), 4th place (2026).",
+    site.name,
+    `${site.role} · ${site.city}`,
+    site.summary,
+    "B.Tech CSE (CGPA 8.29) · AZ-900 · AWS Cloud Foundations · 500+ DSA problems.",
+    "Hackathons: 1st Runner-Up (2025), 4th Position (2026), both at CG Infinity.",
   ];
 }
 
@@ -93,13 +94,28 @@ const COMMANDS: Record<string, CommandFn> = {
   contact: () => [
     { kind: "section", title: "contact" },
     { kind: "text", text: `email   ${site.email}` },
+    { kind: "text", text: `phone   ${site.phone}` },
     { kind: "links", items: site.links },
     {
       kind: "text",
       tone: "dim",
-      text: "type mail to open your mail app, or enter and write a proper letter at the end of the journey.",
+      text: "type resume to download my resume, mail to open your mail app, or enter and write a proper letter at the end of the journey.",
     },
   ],
+
+  resume: (_args, ctx) => {
+    if (!ctx.resumeAvailable) {
+      return [
+        {
+          kind: "text",
+          tone: "err",
+          text: "resume.pdf is not available yet. email me and I will send it.",
+        },
+      ];
+    }
+    ctx.downloadResume();
+    return [{ kind: "text", tone: "dim", text: "downloading resume.pdf…" }];
+  },
 
   mail: () => {
     window.location.href = `mailto:${site.email}`;

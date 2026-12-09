@@ -30,6 +30,9 @@ export interface CommandContext {
   openPhotoPicker: () => void;
   leaveTerminal: () => void;
   enterJourney: () => void;
+  /** True once /resume.pdf has been confirmed to exist. */
+  resumeAvailable: boolean;
+  downloadResume: () => void;
   history: string[];
 }
 
