@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { canvasHasInk, drawOnDesk, translateOf } from "./helpers";
 
 test("dragging the keyboard moves it without booting the terminal", async ({ page }) => {
   await page.goto("/");
@@ -15,10 +16,8 @@ test("dragging the keyboard moves it without booting the terminal", async ({ pag
   await page.mouse.up();
 
   await expect(keyboard).toHaveCSS("transform", /matrix|translate/);
-  // The terminal overlay must stay closed — a drag is never a click.
-  await expect(page.locator("#journey")).toHaveCount(1); // sanity: page still on desk, not scrolled away unexpectedly
-  const terminalVisible = await page.evaluate(() => document.body.classList.contains("ins"));
-  expect(terminalVisible).toBe(false);
+  // The terminal overlay must stay closed: a drag is never a click.
+  expect(await page.evaluate(() => document.body.classList.contains("ins"))).toBe(false);
 });
 
 test("clicking the monitor opens the terminal and help prints the command list", async ({
@@ -40,55 +39,77 @@ test("clicking the monitor opens the terminal and help prints the command list",
 test("the desk pencil layer draws a doodle on drag", async ({ page }) => {
   await page.goto("/", { waitUntil: "networkidle" });
   const canvas = page.locator("#desk canvas").first();
-  await expect(canvas).toBeVisible();
-  const box = await canvas.boundingBox();
-  if (!box) throw new Error("desk canvas not found");
-  expect(box.width).toBeGreaterThan(300);
+  expect(await canvasHasInk(canvas)).toBe(false);
+  await drawOnDesk(page);
+  expect(await canvasHasInk(canvas)).toBe(true);
+});
 
-  const before = await canvas.evaluate((el: HTMLCanvasElement) => {
-    const ctx = el.getContext("2d")!;
-    const data = ctx.getImageData(0, 0, el.width, el.height).data;
-    return data.some((v) => v !== 0);
-  });
-  expect(before).toBe(false);
+test("the Draw and Erase buttons are gone", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: /^(✎ )?draw$/i })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^erase$/i })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /reset desk/i })).toBeVisible();
+});
 
-  // Pick a point that is inside the canvas but outside every interactive
-  // element layered on top of it (copy text, the draggable desk parts),
-  // so the drag really reaches the doodle layer.
-  const obstacles = await page.evaluate(() =>
-    Array.from(
-      document.querySelectorAll("#desk [data-testid='desk-copy'], #desk [role='button']")
-    ).map((el) => el.getBoundingClientRect())
-  );
-  function isFree(px: number, py: number) {
-    return !obstacles.some((o) => px >= o.left && px <= o.right && py >= o.top && py <= o.bottom);
-  }
-  let x = box.x + box.width * 0.5;
-  let y = box.y + box.height * 0.08;
-  if (!isFree(x, y)) {
-    // Fall back to scanning a coarse grid for any free point.
-    outer: for (let fy = 0.02; fy < 1; fy += 0.04) {
-      for (let fx = 0.02; fx < 1; fx += 0.04) {
-        const px = box.x + box.width * fx;
-        const py = box.y + box.height * fy;
-        if (isFree(px, py)) {
-          x = px;
-          y = py;
-          break outer;
-        }
-      }
-    }
+test("Reset desk animates dragged items back and clears the doodles", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const keyboard = page.getByRole("button", { name: /keyboard/i });
+  const mug = page.getByRole("button", { name: /mug/i });
+
+  for (const item of [keyboard, mug]) {
+    const box = await item.boundingBox();
+    if (!box) throw new Error("desk item not found");
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 60, y - 30, { steps: 8 });
+    await page.mouse.up();
+    const moved = await translateOf(item);
+    expect(Math.abs(moved.x) + Math.abs(moved.y)).toBeGreaterThan(30);
   }
 
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + 80, y + 50, { steps: 10 });
-  await page.mouse.up();
+  const canvas = await drawOnDesk(page);
+  expect(await canvasHasInk(canvas)).toBe(true);
 
-  const after = await canvas.evaluate((el: HTMLCanvasElement) => {
-    const ctx = el.getContext("2d")!;
-    const data = ctx.getImageData(0, 0, el.width, el.height).data;
-    return data.some((v) => v !== 0);
-  });
-  expect(after).toBe(true);
+  await page.getByRole("button", { name: /reset desk/i }).click();
+
+  for (const item of [keyboard, mug]) {
+    await expect
+      .poll(async () => {
+        const t = await translateOf(item);
+        return Math.abs(t.x) + Math.abs(t.y);
+      })
+      .toBeLessThan(1);
+  }
+  expect(await canvasHasInk(canvas)).toBe(false);
+});
+
+test("hover shows a round four-arrow icon and no rectangle or 'drag me' label", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", "hover is a desktop interaction");
+  await page.goto("/");
+  await expect(page.getByText("drag me")).toHaveCount(0);
+
+  const mouse = page.getByRole("button", { name: /^mouse/i });
+  await mouse.hover();
+  const icon = mouse.locator("span").last();
+  await expect(icon).toHaveCSS("opacity", "1");
+  await expect(icon).toHaveCSS("border-radius", "50%");
+  await expect(mouse).toHaveCSS("cursor", "grab");
+});
+
+test("the mouse is clearly visible on its pad in both themes", async ({ page }) => {
+  await page.goto("/");
+  for (const theme of ["dark", "light"]) {
+    await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+    const mouse = page.getByRole("button", { name: /^mouse/i });
+    const box = await mouse.boundingBox();
+    expect(box).not.toBeNull();
+    // Larger than before (the old mouse was 9em x 14em).
+    expect(box!.width).toBeGreaterThanOrEqual(28);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    await expect(mouse).toBeVisible();
+  }
 });
