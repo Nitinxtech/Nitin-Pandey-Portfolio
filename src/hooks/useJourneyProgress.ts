@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import type { RefObject } from "react";
+import { stageProgress } from "@/lib/journey-stage";
 
 export interface JourneyProgressState {
   cur: number;
@@ -10,7 +11,14 @@ export interface JourneyProgressState {
 
 export interface UseJourneyProgressOptions {
   containerRef: RefObject<HTMLElement | null>;
+  /** Length of the SVG path being drawn. */
   length: number;
+  /**
+   * "vertical": the pencil follows the page scroll down a tall section.
+   * "stage": the section is a pinned stage; progress is how far through its
+   * scroll distance the page is (0..1 mapped onto the path length).
+   */
+  mode?: "vertical" | "stage";
 }
 
 /**
@@ -21,15 +29,11 @@ export interface UseJourneyProgressOptions {
 export function useJourneyProgress({
   containerRef,
   length,
+  mode = "vertical",
 }: UseJourneyProgressOptions): JourneyProgressState {
   const stateRef = useRef<JourneyProgressState>({ cur: 0, length });
   const targetRef = useRef(0);
   const listenersRef = useRef(new Set<() => void>());
-
-  useEffect(() => {
-    stateRef.current = { ...stateRef.current, length };
-    targetRef.current = Math.min(targetRef.current, length);
-  }, [length]);
 
   const subscribe = useCallback((callback: () => void) => {
     listenersRef.current.add(callback);
@@ -39,13 +43,21 @@ export function useJourneyProgress({
   const getSnapshot = useCallback(() => stateRef.current, []);
 
   useEffect(() => {
+    stateRef.current = { ...stateRef.current, length };
+    targetRef.current = Math.min(targetRef.current, length);
+
     function computeTarget() {
       const el = containerRef.current;
       const len = stateRef.current.length;
       if (!el || len <= 0) return;
       const rect = el.getBoundingClientRect();
-      const travel = Math.max(1, el.scrollHeight - window.innerHeight * 0.2);
-      const raw = ((window.innerHeight * 0.6 - rect.top) * len) / travel;
+      let raw: number;
+      if (mode === "stage") {
+        raw = stageProgress(rect.top, rect.height, window.innerHeight) * len;
+      } else {
+        const travel = Math.max(1, el.scrollHeight - window.innerHeight * 0.2);
+        raw = ((window.innerHeight * 0.6 - rect.top) * len) / travel;
+      }
       if (!Number.isFinite(raw)) return;
       targetRef.current = Math.max(0, Math.min(len, raw));
     }
@@ -72,7 +84,7 @@ export function useJourneyProgress({
       window.removeEventListener("resize", computeTarget);
       cancelAnimationFrame(raf);
     };
-  }, [containerRef]);
+  }, [containerRef, length, mode]);
 
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }

@@ -227,7 +227,7 @@
 }
 .skill small,
 .skill .more {
-  color: #0f766e;
+  color: var(--accent-on-light);
 }
 .skill p {
   color: #3d4a50;
@@ -245,4 +245,79 @@
   padding: 2px 7px;
   background: #fffa;
   font-style: normal;
+}
+
+/* ============ HORIZONTAL STAGE (desktop, fine pointer) ============ */
+.stageSection {
+  position: relative;
+  z-index: 2;
+}
+.sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+.track {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  will-change: transform;
+  background:
+    linear-gradient(var(--rule) 1px, transparent 1px) 0 0 / 100% 48px,
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px) 0 0 / 48px 100%;
+}
+.compact .card p:last-of-type {
+  display: none;
+}
+.compact .thumb {
+  height: 64px;
+}
+.scrollHint {
+  position: absolute;
+  left: clamp(24px, 4vw, 64px);
+  bottom: 28px;
+  font: 11px var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--mut);
+  transition: opacity 0.4s;
+  pointer-events: none;
+}
+.scrollHint span {
+  display: inline-block;
+  animation: bob 1.4s infinite;
+}
+.hintGone {
+  opacity: 0;
+}
+
+/* "tap to enable sound" hint shown while the audio context is still suspended */
+.soundHint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  transform: translateX(-50%);
+  z-index: 80;
+  border: 1px solid var(--rule);
+  border-radius: 99px;
+  padding: 9px 16px;
+  background: #17171ae6;
+  color: #fff;
+  font: 11px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 24px #0006;
+}
+.soundHint:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .scrollHint span {
+    animation: none;
+  }
 }

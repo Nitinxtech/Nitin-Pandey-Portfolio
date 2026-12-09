@@ -60,3 +60,27 @@
   display: inline-block;
   animation: bob 1.4s infinite;
 }
+
+.goWrap {
+  position: relative;
+  display: inline-block;
+}
+.rest {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  margin-left: 6px;
+  width: 16px;
+  height: 160px;
+  transform-origin: 50% 50%;
+  transform: translateY(-50%) rotate(-72deg);
+  filter: drop-shadow(6px 8px 5px #0005);
+  transition:
+    opacity 0.45s,
+    transform 0.6s;
+  pointer-events: none;
+}
+.restGone {
+  opacity: 0;
+  transform: translate(40px, -50%) rotate(-72deg);
+}
