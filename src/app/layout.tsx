@@ -61,6 +61,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       data-theme="dark"
+      // The inline theme script changes data-theme before hydration, on purpose.
+      suppressHydrationWarning
       className={`${fontSerif.variable} ${fontHand.variable} ${fontMono.variable}`}
     >
       <head>

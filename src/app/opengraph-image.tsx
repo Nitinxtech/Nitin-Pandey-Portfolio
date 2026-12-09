@@ -40,7 +40,7 @@ export default function Image() {
         }}
       >
         <span style={{ display: "flex" }}>{site.name.split(" ")[0]}</span>
-        <span style={{ display: "flex", color: "#5eead4", fontStyle: "italic" }}>
+        <span style={{ display: "flex", color: "#a78bfa", fontStyle: "italic" }}>
           {site.name.split(" ").slice(1).join(" ")}.
         </span>
       </div>

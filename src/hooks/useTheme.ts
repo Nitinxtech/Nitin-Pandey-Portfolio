@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import { oppositeTheme, parseStoredTheme, type Theme } from "@/lib/theme";
 
 export type { Theme };
@@ -19,54 +19,50 @@ export interface ThemeOrigin {
   y: number;
 }
 
+/** `<html data-theme>` is the source of truth; the no-flash inline script sets it before React runs. */
+function subscribe(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
+const getSnapshot = (): Theme =>
+  parseStoredTheme(document.documentElement.getAttribute("data-theme")) ?? "dark";
+/** Matches the server-rendered default, so hydration never mismatches. */
+const getServerSnapshot = (): Theme => "dark";
+
 /**
- * Reads the theme the no-flash inline script already applied to
- * `<html data-theme>`, and exposes a `toggle` that plays a circular reveal
- * using the View Transitions API when it's available and motion isn't
- * reduced.
+ * Current theme plus a `toggle` that plays a circular reveal using the View
+ * Transitions API when it is available and motion is not reduced.
  */
 export function useThemeState() {
-  // Matches the server-rendered default in layout.tsx so hydration never
-  // mismatches; on the client this lazy initializer reads the attribute the
-  // no-flash inline script already set before React ever ran.
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof document === "undefined") return "dark";
-    return parseStoredTheme(document.documentElement.getAttribute("data-theme")) ?? "dark";
-  });
+  const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   const toggle = useCallback((origin?: ThemeOrigin) => {
-    setTheme((prev) => {
-      const next = oppositeTheme(prev);
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const canAnimate = typeof document.startViewTransition === "function" && !reduced && origin;
+    const next = oppositeTheme(getSnapshot());
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (typeof document.startViewTransition !== "function" || reduced || !origin) {
+      applyTheme(next);
+      return;
+    }
 
-      if (!canAnimate || !origin) {
-        applyTheme(next);
-        return next;
-      }
-
-      const { x, y } = origin;
-      const endRadius = Math.hypot(
-        Math.max(x, window.innerWidth - x),
-        Math.max(y, window.innerHeight - y)
-      );
-      const transition = document.startViewTransition!(() => {
-        applyTheme(next);
+    const { x, y } = origin;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+    const transition = document.startViewTransition(() => applyTheme(next));
+    transition.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`],
+          },
+          { duration: 650, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" }
+        );
+      })
+      .catch(() => {
+        /* older browsers without this pseudo-element support: theme still applied */
       });
-      transition.ready
-        .then(() => {
-          document.documentElement.animate(
-            {
-              clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`],
-            },
-            { duration: 650, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" }
-          );
-        })
-        .catch(() => {
-          /* older browsers without this pseudo-element support: theme still applied */
-        });
-      return next;
-    });
   }, []);
 
   return { theme, toggle };

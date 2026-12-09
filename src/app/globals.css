@@ -14,7 +14,15 @@
   --hand: var(--font-hand), var(--font-hand-fallback);
   --ui: var(--font-ui-fallback);
 
-  --secD: #5eead4;
+  --accent: #a78bfa;
+  --accent-hover: #c4b5fd;
+  --accent-ink: #1a1033;
+  --accent-glow: #a78bfa66;
+  /* Fixed variants for surfaces whose colour does not follow the theme
+     (dark project modal, light paper cards, the always-black island). */
+  --accent-on-dark: #a78bfa;
+  --accent-on-light: #6d28d9;
+  --secD: var(--accent-on-dark);
   --cardink: #1b1c1f;
 
   /* dark (default) */
@@ -25,8 +33,8 @@
   --rule: #ffffff12;
   --gr: #d9d6cb;
 
-  --sec: #5eead4;
-  --sec-ink: #052a25;
+  --sec: var(--accent);
+  --sec-ink: var(--accent-ink);
   --acc: #ff6b4a;
 
   --room1: #2a3030;
@@ -52,12 +60,12 @@
   --in-bg: #070a0a;
   --scan: #0000002e;
   --vig: inset 0 0 12vmin #000;
-  --tc: #5eead4;
+  --tc: var(--accent);
   --tx: #fff;
   --tbgs: #0a0d0d;
   --tbg: #0a0d0dd9;
   --tline: #ffffff22;
-  --tglow: 0 0 6px #5eead455;
+  --tglow: 0 0 6px #a78bfa55;
 
   --pencil-cursor:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg transform='translate(3 29) rotate(-45)' stroke='%23fff' stroke-width='.9' stroke-linejoin='round'%3E%3Cpath d='M0 0L7 -2.5V2.5Z' fill='%23d9bf92'/%3E%3Cpath d='M0 0L2.7 -.95V.95Z' fill='%231b1c1f'/%3E%3Crect x='7' y='-2.5' width='15' height='5' fill='%232f3136'/%3E%3Crect x='7' y='-2.5' width='15' height='1.6' fill='%235b5e66' stroke='none'/%3E%3Crect x='22' y='-2.5' width='3.6' height='5' fill='%23c9ccd2'/%3E%3Crect x='25.6' y='-2.5' width='3' height='5' rx='1' fill='%23c4432b'/%3E%3C/g%3E%3C/svg%3E")
@@ -73,8 +81,12 @@
   --rule: #1b1c1f1a;
   --gr: #2b2c30;
 
-  --sec: #0f766e;
-  --sec-ink: #fff;
+  --accent: #6d28d9;
+  --accent-hover: #5b21b6;
+  --accent-ink: #ffffff;
+  --accent-glow: #6d28d966;
+  --sec: var(--accent);
+  --sec-ink: var(--accent-ink);
   --acc: #c4432b;
 
   --room1: #f6f1e3;
@@ -100,7 +112,7 @@
   --in-bg: #e9e4d4;
   --scan: #0000000a;
   --vig: inset 0 0 0 transparent;
-  --tc: #0f766e;
+  --tc: var(--accent);
   --tx: #14161a;
   --tbgs: #f6f2e6;
   --tbg: #f6f2e6ee;
