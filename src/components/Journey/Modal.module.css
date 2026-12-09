@@ -258,7 +258,7 @@
 .btn {
   display: inline-block;
   background: var(--secD);
-  color: #052a25;
+  color: #1a1033;
   border: 0;
   border-radius: 5px;
   padding: 12px 18px;
@@ -274,40 +274,49 @@
 }
 
 .skill {
-  background:
-    #e6ece9 linear-gradient(#1b1c1f12 1px, transparent 1px) 0 0/18px 18px,
-    linear-gradient(90deg, #1b1c1f12 1px, transparent 1px) 0 0/18px 18px;
-  padding: 38px 32px 32px;
-  border: 2px solid var(--cardink);
+  background: #f6f2e4;
+  padding: 40px 36px 34px;
+  border-radius: 8px;
   color: var(--cardink);
 }
 .skill small {
   font: 11px var(--mono);
   letter-spacing: 0.2em;
-  color: #0f766e;
+  color: var(--accent-on-light);
 }
 .skill h2 {
-  font: 400 clamp(28px, 6vw, 40px)/1 var(--serif);
+  font: 400 clamp(28px, 6vw, 40px) / 1 var(--serif);
   letter-spacing: -0.03em;
   margin: 8px 0 18px;
   padding-bottom: 14px;
-  border-bottom: 2px solid var(--cardink);
+  border-bottom: 1px solid #1b1c1f33;
 }
 .skill h4 {
   font: 700 12px var(--typ);
   letter-spacing: 0.2em;
   text-transform: uppercase;
   margin: 22px 0 10px;
-  color: #0f766e;
+  color: var(--accent-on-light);
 }
 .chipList i {
   display: inline-block;
   font: normal 13px var(--typ);
   padding: 5px 10px;
   margin: 0 8px 8px 0;
-  border: 1.5px solid var(--cardink);
-  background: #fffc repeating-linear-gradient(-45deg, #0000 0 4px, #1b1c1f12 4px 5px);
+  border: 1px solid #1b1c1f40;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--cardink);
   font-style: normal;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+.chipList i:hover {
+  background: var(--accent-on-light);
+  border-color: var(--accent-on-light);
+  color: #fff;
 }
 .eduEntry {
   border-top: 1px solid #1b1c1f33;

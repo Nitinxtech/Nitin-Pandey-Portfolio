@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import type { JourneyItem } from "@/data/types";
 import styles from "./Modal.module.css";
 
@@ -158,7 +159,14 @@ export function Modal({ item, index, onClose }: ModalProps) {
     };
   }, [item, onClose]);
 
-  return (
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+  if (!mounted) return null;
+
+  return createPortal(
     <div
       className={`${styles.overlay} ${item ? styles.open : ""}`}
       onClick={(e) => {
@@ -184,6 +192,7 @@ export function Modal({ item, index, onClose }: ModalProps) {
         </button>
         {item && <ModalBody item={item} index={index} />}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
