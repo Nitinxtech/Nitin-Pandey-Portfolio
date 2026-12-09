@@ -1,8 +1,12 @@
-.tsw {
+.wrap {
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + 10px);
   right: 12px;
   z-index: 55;
+}
+.tsw {
+  position: relative;
+  display: block;
   width: 66px;
   height: 32px;
   border: 0;
@@ -14,50 +18,22 @@
     inset 0 2px 5px #0008,
     0 0 0 1px #ffffff26,
     0 6px 16px #0004;
-  transition: box-shadow 0.4s;
+  transition:
+    box-shadow 0.4s,
+    background 0.4s;
 }
-.tsw::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(#56b8ff, #c4eaff);
-  opacity: 0;
-  transition: opacity 0.5s;
-}
-:global([data-theme="light"]) .tsw::before {
-  opacity: 1;
-}
-.stars,
-.clouds {
+.stars {
   position: absolute;
   inset: 0;
   transition:
     opacity 0.5s,
     transform 0.6s;
-}
-.stars {
   background:
     radial-gradient(1.2px 1.2px at 12px 8px, #fff, #0000),
     radial-gradient(1px 1px at 22px 20px, #fff, #0000),
     radial-gradient(1.4px 1.4px at 32px 11px, #fff, #0000),
     radial-gradient(1px 1px at 41px 23px, #fff, #0000),
     radial-gradient(1px 1px at 19px 14px, #fffc, #0000);
-}
-.clouds {
-  opacity: 0;
-  transform: translateX(18px);
-  background:
-    radial-gradient(9px 5px at 44px 22px, #fff, #fff0),
-    radial-gradient(11px 6px at 54px 18px, #fffd, #fff0),
-    radial-gradient(8px 4px at 36px 25px, #fffb, #fff0);
-}
-:global([data-theme="light"]) .stars {
-  opacity: 0;
-  transform: translateX(-14px);
-}
-:global([data-theme="light"]) .clouds {
-  opacity: 1;
-  transform: none;
 }
 .knob {
   position: absolute;
@@ -101,26 +77,95 @@
   left: 6px;
   top: 16px;
 }
-:global([data-theme="light"]) .knob {
-  transform: translateX(0) rotate(360deg);
-  background: radial-gradient(circle at 35% 30%, #fff7c2, #ffc83d 55%, #ff9a1f);
+.sun {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.sun line {
+  stroke: #1b1c1f;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+.sun circle {
+  fill: #f5b942;
+  stroke: #1b1c1f;
+  stroke-width: 1.3;
+}
+.tsw:focus-visible {
+  outline: 2px solid var(--sec);
+  outline-offset: 3px;
+}
+
+/* ---- light state: paper UI, cream track, warm sun ---- */
+:global([data-theme="light"]) .tsw {
+  background: #efe8d6;
+  border: 1.5px solid #1b1c1f;
   box-shadow:
-    0 0 0 3px #ffd75e66,
-    0 0 14px #ffb62e,
-    0 2px 6px #0004;
+    inset 0 2px 5px #1b1c1f2e,
+    0 4px 10px #1b1c1f1f;
+}
+:global([data-theme="light"]) .stars {
+  opacity: 0;
+  transform: translateX(-14px);
+}
+:global([data-theme="light"]) .knob {
+  top: 1.5px;
+  left: 1.5px;
+  transform: translateX(0) rotate(360deg);
+  background: none;
+  box-shadow: none;
 }
 :global([data-theme="light"]) .knob i {
   opacity: 0;
 }
+:global([data-theme="light"]) .sun {
+  opacity: 1;
+}
+
+/* ---- custom tooltip, styled like the island ---- */
+.tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: #000;
+  color: #fff;
+  font: 11px var(--mono);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  box-shadow: 0 0 0 1px #ffffff1c;
+  opacity: 0;
+  transform: translateY(-3px);
+  transition:
+    opacity 0.18s,
+    transform 0.18s;
+  pointer-events: none;
+}
+.wrap:hover .tip,
+.wrap:has(.tsw:focus-visible) .tip {
+  opacity: 1;
+  transform: none;
+}
+
 @media (max-width: 520px) {
+  .wrap {
+    right: 8px;
+  }
   .tsw {
     width: 56px;
     height: 28px;
-    right: 8px;
   }
   .knob {
     width: 22px;
     height: 22px;
     transform: translateX(28px);
+  }
+  :global([data-theme="light"]) .knob {
+    transform: translateX(0) rotate(360deg);
   }
 }
