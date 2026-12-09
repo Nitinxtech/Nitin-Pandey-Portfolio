@@ -46,7 +46,6 @@ src/
 src/proxy.ts            per-request CSP nonce (see "Security headers" below)
 scripts/                extract-sketch.mjs, screenshot.mjs (manual visual QA helper)
 e2e/                    Playwright tests
-portfolio/               the original static prototype, kept as a reference — not part of the build
 ```
 
 ## Environment variables

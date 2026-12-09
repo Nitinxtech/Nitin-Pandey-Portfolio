@@ -14,8 +14,6 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // The static prototype this app is rebuilt from; not part of the build.
-    "portfolio/**",
     "playwright-report/**",
     "test-results/**",
     "screenshots/**",
