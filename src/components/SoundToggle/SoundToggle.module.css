@@ -1,0 +1,17 @@
+.snd {
+  position: fixed;
+  left: 14px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  z-index: 70;
+  background: #17171ad9;
+  color: #fff;
+  border: 1px solid #ffffff2a;
+  border-radius: 99px;
+  padding: 9px 14px;
+  font: 11px var(--mono);
+  letter-spacing: 0.1em;
+  backdrop-filter: blur(6px);
+}
+:global(body.ins) .snd {
+  display: none;
+}
