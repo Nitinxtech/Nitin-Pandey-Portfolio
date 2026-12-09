@@ -10,6 +10,12 @@ export interface SiteConfig {
   role: string;
   city: string;
   email: string;
+  /** Shown only in the terminal contact output and the footer, never in metadata. */
+  phone: string;
+  /** Professional summary (terminal whoami). */
+  summary: string;
+  /** Public path of the downloadable resume. The file may not exist yet. */
+  resumePath: string;
   links: SiteLink[];
 }
 

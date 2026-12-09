@@ -1,19 +1,30 @@
-import type { JourneyItem, SiteConfig } from "./types";
+import type {
+  EducationItem,
+  ExperienceItem,
+  JourneyItem,
+  ProjectItem,
+  SiteConfig,
+  SkillsItem,
+} from "./types";
 
 /**
- * Edit your details here. Nothing else in the app should need to change when
- * this file changes — components read from here and from `journey` below.
+ * Single source of truth for every fact on the site (taken from the resume).
+ * Edit here; components, terminal commands, footer and metadata all read from it.
  */
 export const site: SiteConfig = {
   name: "Nitin Pandey",
   role: "Software Development Engineer",
   city: "Noida, India",
   email: "nitinpandey.dev@gmail.com",
+  phone: "+91 9971457889",
+  summary:
+    "Software Development Engineer with hands-on professional experience building and shipping production-grade web and mobile applications. Full-stack development, scalable system architecture, microservices and cross-platform mobile. Comfortable across the full SDLC in Agile teams. Microsoft Azure (AZ-900) and AWS Cloud Foundations certified.",
+  resumePath: "/resume.pdf",
   links: [
-    // TODO: replace these placeholder URLs with your real profiles (see README).
+    // TODO: replace these placeholder URLs with the real profiles (see README).
     { label: "GitHub", href: "https://github.com/" },
     { label: "LinkedIn", href: "https://www.linkedin.com/" },
-    { label: "X / Twitter", href: "https://x.com/" },
+    { label: "Website", href: "https://example.com/" },
   ],
 };
 
@@ -24,67 +35,66 @@ export const journey: JourneyItem[] = [
     tag: "Experience · Now",
     title: "Software Development Engineer",
     company: "CG Infinity",
-    period: "Oct 2026 — Present",
-    place: "Noida, India",
-    summary: "Building physician workflow modules for a production healthcare mobile app.",
+    period: "6 Oct 2026 — Present",
+    place: "Noida, India · Full time",
+    summary: "Production-grade mobile app with React Native, Expo and Redux Toolkit.",
     points: [
-      "Developed core physician workflow modules for a production-grade healthcare mobile application using React Native, Expo and Redux Toolkit.",
-      "Integrated REST APIs, centralized state management, file uploads/downloads, form validation and push notifications.",
+      "Contributed to a production-grade mobile app with React Native, Expo and Redux Toolkit, implementing core physician-workflow modules.",
+      "Integrated REST APIs, state management, file upload/download, form validation and push notifications for a complete end-to-end mobile experience.",
     ],
     tech: ["React Native", "Expo", "Redux Toolkit", "REST APIs"],
   },
   {
     type: "experience",
     tag: "Experience",
-    title: "Software Development Engineer Intern",
+    title: "Software Development Engineer (Intern)",
     company: "CG Infinity",
-    period: "Oct 2025 — Oct 2026",
+    period: "6 Oct 2025 — 5 Oct 2026",
     place: "Noida, India",
     summary:
-      "Helped move an internal HRMS to a layered .NET architecture and built trading-platform logic.",
+      "Migrated an internal HRMS to a 6-layer .NET N-tier architecture and built CQRS microservices logic.",
     points: [
-      "Helped migrate an internal HRMS to a six-layer .NET N-tier architecture.",
-      "Refactored leave management logic and data access patterns.",
-      "Implemented business logic for a metals storage and trading platform using ASP.NET MVC and CQRS.",
+      "Architected the migration of the internal HRMS from single-tier to a 6-layer N-tier .NET architecture (API, Domain, Application, Infrastructure, Background Jobs, Testing), improving critical API response times.",
+      "Refactored the Leave Management System, removing redundant business logic and restructuring data access.",
+      "Implemented microservices business logic for a Metals Storage and Trading Platform (ASP.NET MVC) using the Mediator pattern (CQRS) for inventory and trading workflows.",
     ],
     tech: [".NET", "ASP.NET MVC", "CQRS", "N-tier"],
   },
   {
     type: "project",
-    hue: 28,
+    hue: 262,
     title: "RecruitBit",
-    tag: "Project · AI hiring",
+    tag: "Project · AI Hiring Platform · Live, 2026",
     summary:
-      "AI hiring platform with real-time transcription, multi-role workflows and interview analytics.",
-    long: "An AI hiring platform with real-time transcription, multi-role workflows, candidate evaluation and interview analytics.",
+      "AI hiring platform with real-time audio transcription at 90% accuracy for automated candidate evaluation.",
+    long: "AI hiring platform with real-time audio transcription at 90% accuracy for automated candidate evaluation. Multi-role workflows with JWT auth and RBAC. Audio and screen recording, plus an analytics dashboard.",
     stats: [
-      ["Live", "Transcription"],
-      ["Access", "Multi-role"],
-      ["Insight", "Analytics"],
+      ["Transcription", "90% accuracy"],
+      ["Access", "JWT + RBAC"],
+      ["Capture", "Audio & screen"],
     ],
-    tech: ["Next.js", "TypeScript", "OpenAI API", "PostgreSQL", "Prisma", "WebSockets"],
+    tech: ["Next.js", "TypeScript", "OpenAI API", "PostgreSQL", "Prisma ORM", "WebSockets"],
     links: [
-      ["Live demo", "https://github.com/"],
+      ["Live demo", "https://example.com/"],
       ["Source", "https://github.com/"],
     ],
     url: "projects/recruitbit",
   },
   {
     type: "project",
-    hue: 168,
+    hue: 200,
     title: "CollabScript",
-    tag: "Project · Real-time",
-    summary:
-      "A multi-user collaborative code editor with rooms, multi-file sync and code execution.",
-    long: "A multi-user collaborative code editor with room-based sessions, multi-file synchronization, authentication and code execution.",
+    tag: "Project · Collaborative Code Editor · Live, 2025",
+    summary: "Real-time multi-user editing and code execution in isolated room-based sessions.",
+    long: "Real-time multi-user editing and code execution in isolated room-based sessions. JWT auth, room lifecycle and REST endpoints. Deployed on Vercel.",
     stats: [
       ["Sessions", "Room-based"],
-      ["Files", "Multi-file sync"],
       ["Auth", "JWT"],
+      ["Deployed", "Vercel"],
     ],
-    tech: ["React", "Node.js", "WebSockets", "Tailwind CSS", "JWT"],
+    tech: ["React.js", "Node.js", "WebSockets", "Tailwind CSS", "JWT"],
     links: [
-      ["Live demo", "https://github.com/"],
+      ["Live demo", "https://example.com/"],
       ["Source", "https://github.com/"],
     ],
     url: "projects/collabscript",
@@ -93,17 +103,18 @@ export const journey: JourneyItem[] = [
     type: "project",
     hue: 292,
     title: "TripMate",
-    tag: "Project · Full-stack web",
-    summary: "An MVC hotel booking platform with listings, reservations and map-based discovery.",
-    long: "An MVC hotel booking platform with discovery, listings, reservation workflows and geolocation-based mapping.",
+    tag: "Project · Full-Stack Hotel Booking Platform · 2025",
+    summary:
+      "MVC hotel booking platform with discovery, listings, reservations and geolocation mapping.",
+    long: "Full-stack hotel booking platform on an MVC architecture: hotel discovery, listings, reservations and geolocation mapping.",
     stats: [
       ["Pattern", "MVC"],
-      ["Maps", "Mapbox"],
+      ["Maps", "Mapbox API"],
       ["Data", "MongoDB"],
     ],
-    tech: ["Node.js", "Express", "MongoDB", "Mapbox", "EJS"],
+    tech: ["Node.js", "Express.js", "MongoDB", "Mapbox API", "EJS"],
     links: [
-      ["Live demo", "https://github.com/"],
+      ["Live demo", "https://example.com/"],
       ["Source", "https://github.com/"],
     ],
     url: "projects/tripmate",
@@ -114,86 +125,65 @@ export const journey: JourneyItem[] = [
     title: "The Toolkit",
     summary: "What I reach for when building software.",
     groups: [
+      ["Languages", ["Java", "JavaScript", "TypeScript", "C#", "SQL"]],
       [
-        "Frontend & mobile",
-        [
-          "React",
-          "Next.js",
-          "React Native",
-          "Expo",
-          "Redux Toolkit",
-          "Tailwind CSS",
-          "ShadCN",
-          "HTML/CSS",
-        ],
+        "Frontend",
+        ["React.js", "React Native", "Next.js", "Expo", "Tailwind CSS", "ShadCN", "HTML/CSS"],
+      ],
+      ["Backend", ["Node.js", "Express.js", "ASP.NET MVC", ".NET Web API"]],
+      ["Databases & ORM", ["PostgreSQL", "MongoDB", "Prisma ORM"]],
+      [
+        "Cloud & DevOps",
+        ["Microsoft Azure (AZ-900)", "AWS Cloud Foundations", "Docker", "Git", "GitHub"],
       ],
       [
-        "Backend & data",
+        "Concepts",
         [
-          "Node.js",
-          "Express",
-          ".NET Web API",
-          "ASP.NET MVC",
-          "PostgreSQL",
-          "MongoDB",
-          "Prisma",
-          "REST APIs",
-        ],
-      ],
-      [
-        "Languages & architecture",
-        [
-          "Java",
-          "JavaScript",
-          "TypeScript",
-          "C#",
-          "SQL",
-          "N-tier",
+          "N-Tier Architecture",
           "Microservices",
           "CQRS",
           "WebSockets",
           "JWT",
           "RBAC",
+          "Redux Toolkit",
           "OOP",
           "DSA",
         ],
       ],
-      ["Cloud & tools", ["Azure", "AWS", "Docker", "Git", "GitHub", "Vercel"]],
     ],
   },
   {
     type: "education",
     tag: "Foundation",
     title: "How it started",
-    summary: "B.Tech in Computer Science, cloud certifications and a few hackathon podiums.",
-    chips: ["B.Tech CSE", "AZ-900", "AWS", "500+ DSA"],
+    summary: "B.Tech in Computer Science, cloud certifications and hackathon podiums.",
+    chips: ["B.Tech CSE", "AZ-900", "AWS Cloud Foundations", "500+ DSA"],
     entries: [
       [
-        "2022 — 2026",
+        "Oct 2022 — May 2026",
         "Dronacharya Group of Institutions",
-        "B.Tech in Computer Science and Engineering · Greater Noida, India · CGPA 8.29",
+        "B.Tech in Computer Science Engineering · Greater Noida · CGPA 8.29",
+      ],
+      [
+        "April 2020 — March 2021",
+        "David Model Senior Secondary School",
+        "Class XII · Delhi · 93.6%",
       ],
       [
         "Certifications",
         "Cloud",
-        "Microsoft Azure Fundamentals (AZ-900) and AWS Academy Cloud Foundations.",
+        "Microsoft Azure Fundamentals (AZ-900); AWS Academy Cloud Foundations.",
       ],
       [
         "Achievements",
         "Hackathons and DSA",
-        "1st runner-up at CG Infinity Hackathon (2025), 4th position at CG Infinity Hackathon (2026), and 500+ DSA problems solved.",
+        "1st Runner-Up, CG Infinity Hackathon (2025); 4th Position, CG Infinity Hackathon (2026); 500+ DSA problems solved (350+ on LeetCode).",
       ],
     ],
   },
 ];
 
-export const experiences = journey.filter(
-  (j): j is import("./types").ExperienceItem => j.type === "experience"
-);
-export const projects = journey.filter(
-  (j): j is import("./types").ProjectItem => j.type === "project"
-);
-export const skills = journey.find((j): j is import("./types").SkillsItem => j.type === "skills");
-export const education = journey.find(
-  (j): j is import("./types").EducationItem => j.type === "education"
-);
+export const experiences = journey.filter((j): j is ExperienceItem => j.type === "experience");
+export const projects = journey.filter((j): j is ProjectItem => j.type === "project");
+export const skills = journey.find((j): j is SkillsItem => j.type === "skills");
+export const education = journey.find((j): j is EducationItem => j.type === "education");
