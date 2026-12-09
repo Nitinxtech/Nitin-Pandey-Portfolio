@@ -103,17 +103,36 @@ deploy twice. Most projects should just use the Git integration and ignore this 
 
 ## Editing content
 
-Everything personal — name, role, email, social links, experience, projects, skills, education —
-lives in `src/data/content.ts`, typed by `src/data/types.ts`. Nothing else needs to change when you
-edit it: the terminal commands, the journey cards/modals, the footer and the dynamic island all
-read from this one file.
+Everything personal (name, role, email, phone, summary, links, experience, projects, skills,
+education) lives in `src/data/content.ts`, typed by `src/data/types.ts`, and matches the resume
+exactly. The terminal commands, the journey cards and modals, the footer and the dynamic island
+all read from this one file. The phone number appears only in the terminal `contact` output and
+the footer, never in page metadata.
 
-The GitHub/LinkedIn/X links in `site.links` are **placeholders** — replace them with your real
-profile URLs:
+The links in `site.links` and the project demo links are **placeholders**. Replace them with the
+real URLs:
 
 - [ ] GitHub: currently `https://github.com/`
 - [ ] LinkedIn: currently `https://www.linkedin.com/`
-- [ ] X / Twitter: currently `https://x.com/`
+- [ ] Website: currently `https://example.com/`
+- [ ] Project "Live demo" / "Source" links for RecruitBit, CollabScript and TripMate
+
+## Optional files you drop into `public/`
+
+| File | Used for | When it is missing |
+| --- | --- | --- |
+| `public/wallpaper-bliss.jpg` | The exact Windows XP "Bliss" wallpaper on the monitor (served through `next/image`, `object-fit: cover`) | The hand-drawn SVG Bliss is shown instead |
+| `public/resume.pdf` | Terminal `resume` command and the footer "Download resume" link | The terminal says it is not available yet and the footer shows "resume · coming soon"; no broken link |
+| `public/sketch.jpg` | The sketchbook portrait (see below) | Photo-to-sketch pipeline, then a generic figure |
+
+Presence of the first two is detected **at build time** in `next.config.ts`, so after adding one,
+rebuild (or push, and Vercel rebuilds).
+
+## Theme and accent colour
+
+The accent is a cool purple, defined once in `src/app/globals.css` as `--accent`,
+`--accent-hover` and `--accent-ink` (dark: `#a78bfa` / `#c4b5fd`, light: `#6d28d9` / `#5b21b6`).
+The vermilion pencil marks stay as `--acc`.
 
 ## Adding your portrait (`public/sketch.jpg`)
 
@@ -171,8 +190,16 @@ injection is far lower-impact than script injection, which stays strictly nonced
 
 - Every "NP" brand mark (logo, mug monogram, OS name) is gone — replaced with "Graphite" wordmark,
   a plain mug, and "Graphite OS" throughout.
-- The desk background is now a doodle canvas too (not just the footer), with a pencil cursor and a
-  touch-friendly draw toggle so it doesn't fight page scrolling on phones.
+- The desk background is now a doodle canvas too (not just the footer), with a pencil cursor.
+  There are no draw/erase buttons: drag on empty background to draw (on touch, rest your finger a
+  moment first so a normal swipe still scrolls), and "Reset desk" puts every item back and clears
+  the doodles.
+- The computer is a 2009–2011 widescreen LCD with a Windows 7 Aero-style taskbar.
+- The journey is a pinned left-to-right stage on screens at least 1024px wide with a fine pointer,
+  and the original vertical layout everywhere else. It switches live on resize.
+- The pencil scratch sound unlocks on the first pointerdown, keydown or touchstart and follows the
+  real scroll velocity. If audio is still locked when the journey is on screen, a small "tap to
+  enable sound" button appears.
 - Boot sequence intentionally skips the prototype's camera-zoom-into-the-monitor transform; the
   terminal overlay fades/slides in instead. The zoom was cut for complexity vs. benefit — it's a
   good candidate for a follow-up polish pass (see the checklist below).
