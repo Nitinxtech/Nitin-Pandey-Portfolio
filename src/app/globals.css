@@ -1,49 +1,183 @@
+/* ============ DESIGN TOKENS / THEMES ============
+   Ported from the static prototype (./portfolio/style.css). Component
+   CSS Modules reference these variables so both themes stay in sync. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --font-serif-fallback: Georgia, "Times New Roman", serif;
+  --font-mono-fallback: ui-monospace, Menlo, Consolas, monospace;
+  --font-typ-fallback: "Courier New", ui-monospace, monospace;
+  --font-hand-fallback: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive;
+  --font-ui-fallback: Tahoma, "Segoe UI", Verdana, sans-serif;
+
+  --serif: var(--font-serif), var(--font-serif-fallback);
+  --mono: var(--font-mono), var(--font-mono-fallback);
+  --typ: var(--font-mono), var(--font-typ-fallback);
+  --hand: var(--font-hand), var(--font-hand-fallback);
+  --ui: var(--font-ui-fallback);
+
+  --secD: #5eead4;
+  --cardink: #1b1c1f;
+
+  /* dark (default) */
+  --paper: #121416;
+  --paper2: #0c0d0e;
+  --ink: #e9e6dc;
+  --mut: #9a978c;
+  --rule: #ffffff12;
+  --gr: #d9d6cb;
+
+  --sec: #5eead4;
+  --sec-ink: #052a25;
+  --acc: #ff6b4a;
+
+  --room1: #2a3030;
+  --room2: #15191a;
+  --room3: #0a0c0d;
+  --roomgrid: #ffffff08;
+  --dsk1: #2a2f33;
+  --dsk2: #14181a;
+  --dskline: #3d444a;
+  --desk-end: #0b0d0e;
+
+  --copy-h: #f1ede0;
+  --copy-m: #8f9a99;
+  --copy-p: #98a3a2;
+  --steam: #fff5;
+
+  --ft-bg: #101214;
+  --ft-glow: #262a2e;
+  --ft-fg: #e5e2d6;
+  --ft-mut: #8f8e86;
+  --ft-line: #ffffff22;
+
+  --in-bg: #070a0a;
+  --scan: #0000002e;
+  --vig: inset 0 0 12vmin #000;
+  --tc: #5eead4;
+  --tx: #fff;
+  --tbgs: #0a0d0d;
+  --tbg: #0a0d0dd9;
+  --tline: #ffffff22;
+  --tglow: 0 0 6px #5eead455;
+
+  --pencil-cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg transform='translate(3 29) rotate(-45)' stroke='%23fff' stroke-width='.9' stroke-linejoin='round'%3E%3Cpath d='M0 0L7 -2.5V2.5Z' fill='%23d9bf92'/%3E%3Cpath d='M0 0L2.7 -.95V.95Z' fill='%231b1c1f'/%3E%3Crect x='7' y='-2.5' width='15' height='5' fill='%232f3136'/%3E%3Crect x='7' y='-2.5' width='15' height='1.6' fill='%235b5e66' stroke='none'/%3E%3Crect x='22' y='-2.5' width='3.6' height='5' fill='%23c9ccd2'/%3E%3Crect x='25.6' y='-2.5' width='3' height='5' rx='1' fill='%23c4432b'/%3E%3C/g%3E%3C/svg%3E")
+      3 29,
+    auto;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+:root[data-theme="light"] {
+  --paper: #ebe7dc;
+  --paper2: #ddd7c6;
+  --ink: #1b1c1f;
+  --mut: #6c6b65;
+  --rule: #1b1c1f1a;
+  --gr: #2b2c30;
 
-html {
-  height: 100%;
-}
+  --sec: #0f766e;
+  --sec-ink: #fff;
+  --acc: #c4432b;
 
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
-}
+  --room1: #f6f1e3;
+  --room2: #e6e0cf;
+  --room3: #d6cfba;
+  --roomgrid: #1b1c1f0c;
+  --dsk1: #cdb892;
+  --dsk2: #a88f66;
+  --dskline: #8d764f;
+  --desk-end: #a88f66;
 
-body {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --copy-h: #1b1c1f;
+  --copy-m: #5f6a69;
+  --copy-p: #55605f;
+  --steam: #0003;
+
+  --ft-bg: #e3dfd2;
+  --ft-glow: #f2eee2;
+  --ft-fg: #1b1c1f;
+  --ft-mut: #5f5e57;
+  --ft-line: #1b1c1f26;
+
+  --in-bg: #e9e4d4;
+  --scan: #0000000a;
+  --vig: inset 0 0 0 transparent;
+  --tc: #0f766e;
+  --tx: #14161a;
+  --tbgs: #f6f2e6;
+  --tbg: #f6f2e6ee;
+  --tline: #14161a24;
+  --tglow: none;
 }
 
 * {
   box-sizing: border-box;
-  padding: 0;
   margin: 0;
+}
+
+html {
+  background: var(--paper2);
+}
+
+body {
+  font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  overflow-x: hidden;
+  transition:
+    background-color 0.4s,
+    color 0.4s;
+}
+
+body.lock-scroll {
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
 }
 
 a {
   color: inherit;
-  text-decoration: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
+.mono {
+  font: 11px var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--mut);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--sec);
+  outline-offset: 2px;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes pulse-blink {
+  50% {
+    opacity: 0;
   }
 }
