@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { audioEngine } from "@/lib/audio-engine";
+import type { AudioState } from "@/lib/audio-engine";
 
 /**
  * Shared sound effects. All instances talk to the same underlying
@@ -10,6 +11,11 @@ import { audioEngine } from "@/lib/audio-engine";
  */
 export function useSound() {
   const [muted, setMutedState] = useState(() => audioEngine.isMuted());
+  const audioState = useSyncExternalStore<AudioState>(
+    audioEngine.subscribe,
+    () => audioEngine.getState(),
+    () => "none"
+  );
 
   const ensure = useCallback(() => audioEngine.ensure(), []);
   const tap = useCallback(() => audioEngine.tap(), []);
@@ -28,5 +34,17 @@ export function useSound() {
     setMuted(!audioEngine.isMuted());
   }, [setMuted]);
 
-  return { muted, ensure, tap, whoosh, thunk, key, clink, scratch, setMuted, toggleMuted };
+  return {
+    muted,
+    audioState,
+    ensure,
+    tap,
+    whoosh,
+    thunk,
+    key,
+    clink,
+    scratch,
+    setMuted,
+    toggleMuted,
+  };
 }
