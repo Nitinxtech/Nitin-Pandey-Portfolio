@@ -55,11 +55,16 @@ export function useDraggable({
   const start = useRef<DragOffset>({ x: 0, y: 0 });
   const moved = useRef(false);
   const activePointerId = useRef<number | null>(null);
+  const touchTap = useRef<{ id: number; x: number; y: number } | null>(null);
 
   const onPointerDown = useCallback(
     (e: ReactPointerEvent) => {
       if (e.button > 0) return;
-      if (ignoreTouch && e.pointerType === "touch") return;
+      if (ignoreTouch && e.pointerType === "touch") {
+        // Not draggable, but a plain tap still activates.
+        touchTap.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        return;
+      }
       moved.current = false;
       start.current = { x: e.clientX, y: e.clientY };
       activePointerId.current = e.pointerId;
@@ -93,6 +98,13 @@ export function useDraggable({
 
   const endDrag = useCallback(
     (e: ReactPointerEvent) => {
+      const tap = touchTap.current;
+      if (tap && tap.id === e.pointerId) {
+        touchTap.current = null;
+        const travel = Math.abs(e.clientX - tap.x) + Math.abs(e.clientY - tap.y);
+        if (e.type === "pointerup" && travel <= threshold * 2) onActivate?.();
+        return;
+      }
       if (activePointerId.current !== e.pointerId) return;
       activePointerId.current = null;
       if (moved.current) {
@@ -104,7 +116,7 @@ export function useDraggable({
       }
       moved.current = false;
     },
-    [onDragEnd, onActivate]
+    [onDragEnd, onActivate, threshold]
   );
 
   const onKeyDown = useCallback(
