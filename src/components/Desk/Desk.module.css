@@ -10,6 +10,9 @@
   background: var(--room3);
   cursor: var(--pencil-cursor, auto);
 }
+.erasing {
+  cursor: var(--eraser-cursor, auto);
+}
 :global([data-theme="light"]) .desk {
   --cable: #2b2f36;
 }
@@ -19,7 +22,7 @@
 
 .room {
   position: relative;
-  min-height: 100svh;
+  min-height: calc(100svh - 90px);
   background: radial-gradient(
     ellipse 60% 55% at 72% 42%,
     var(--room1) 0,
@@ -82,30 +85,13 @@
   left: clamp(14px, 3vw, 28px);
   top: calc(env(safe-area-inset-top, 0px) + 60px);
   z-index: 30;
-  background: #00000055;
-  color: var(--copy-h);
-  border: 1px solid var(--ft-line);
-  border-radius: 99px;
-  padding: 8px 14px;
-  font: 11px var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  backdrop-filter: blur(6px);
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-.resetDesk:hover {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent);
 }
 
 /* ============ COPY ============ */
 .dgrid {
   position: relative;
   z-index: 2;
-  min-height: 100svh;
+  min-height: calc(100svh - 90px);
   max-width: 1280px;
   margin: 0 auto;
   display: grid;
@@ -127,6 +113,8 @@
   .dgrid {
     grid-template-columns: 1.05fr 0.95fr;
     gap: 5%;
+    align-items: center;
+    padding-bottom: 72px;
   }
 }
 
@@ -366,14 +354,14 @@
   width: 62em;
 }
 .pMouse {
-  left: 81em;
+  left: 75em;
   top: 92.5em;
   width: 10em;
   height: 16em;
 }
 .pMug {
-  left: 82em;
-  top: 70em;
+  left: 86.5em;
+  top: 96em;
   width: 11.5em;
   height: 11.5em;
 }

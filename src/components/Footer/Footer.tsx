@@ -5,6 +5,8 @@ import { site } from "@/data/content";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useDoodle } from "@/hooks/useDoodle";
 import { useSound } from "@/hooks/useSound";
+import { ToolToggle } from "@/components/ToolToggle/ToolToggle";
+import type { DoodleTool } from "@/components/ToolToggle/ToolToggle";
 import { useResume } from "@/hooks/useResume";
 import { scrollToSection } from "@/lib/scroll";
 import styles from "./Footer.module.css";
@@ -40,12 +42,14 @@ export function Footer() {
   const giantRef = useRef<HTMLDivElement>(null);
   const swooshRef = useRef<SVGSVGElement>(null);
   const [revealed, setRevealed] = useState(false);
+  const [tool, setTool] = useState<DoodleTool>("draw");
 
   const getStrokeColor = useCallback(() => strokeColorForTheme(theme), [theme]);
   const doodle = useDoodle(canvasRef, {
     getStrokeColor,
     touchActivation: "always",
     onStroke: (speed) => sound.scratch(speed),
+    tool,
   });
 
   useEffect(() => {
@@ -63,7 +67,7 @@ export function Footer() {
   }, []);
 
   return (
-    <footer id="footer" className={styles.ft}>
+    <footer id="footer" className={`${styles.ft} ${tool === "erase" ? styles.erasing : ""}`}>
       <canvas
         ref={canvasRef}
         className={styles.doodle}
@@ -78,9 +82,13 @@ export function Footer() {
       <div className={styles.inner}>
         <div className={styles.top}>
           <span className="mono">✎ This page is a sketchpad. Drag anywhere to doodle.</span>
-          <button type="button" className={styles.eraseBtn} onClick={doodle.clear}>
-            erase doodles
-          </button>
+          <ToolToggle
+            tool={tool}
+            onToggle={() => {
+              sound.ensure();
+              setTool((t) => (t === "draw" ? "erase" : "draw"));
+            }}
+          />
         </div>
 
         <div className={`${styles.giant} ${revealed ? styles.in : ""}`} ref={giantRef}>
@@ -115,12 +123,10 @@ export function Footer() {
             <h5>Say hello</h5>
             <a href={`mailto:${site.email}`}>{site.email}</a>
             <a href={`tel:${site.phone.replace(/\s/g, "")}`}>{site.phone}</a>
-            {resume.available ? (
+            {resume.available && (
               <a href={site.resumePath} download="Nitin-Pandey-Resume.pdf">
                 Download resume ↓
               </a>
-            ) : (
-              <span className={styles.soon}>resume · coming soon</span>
             )}
             <a
               href="#contact"

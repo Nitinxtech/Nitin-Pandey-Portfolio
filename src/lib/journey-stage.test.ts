@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { buildStageLayout, stageProgress } from "./journey-stage";
+import { buildScribble, buildStageLayout, stageProgress } from "./journey-stage";
+
+describe("buildScribble", () => {
+  const layout = buildStageLayout(1440, 900, 7);
+  const scribble = buildScribble(layout.points);
+
+  it("loops back on itself (x moves backwards somewhere) and still ends at the last point", () => {
+    const xs = [...scribble.d.matchAll(/[ML]([\d.-]+),/g)].map((m) => Number(m[1]));
+    expect(xs.some((x, i) => i > 0 && x < xs[i - 1]! - 1)).toBe(true);
+    const end = layout.points.at(-1)!;
+    expect(Math.abs(xs.at(-1)! - end[0])).toBeLessThan(1);
+  });
+
+  it("gives an increasing length threshold for every item", () => {
+    expect(scribble.thresholds).toHaveLength(7);
+    expect([...scribble.thresholds].sort((a, b) => a - b)).toEqual(scribble.thresholds);
+  });
+});
 
 describe("buildStageLayout", () => {
   const layout = buildStageLayout(1440, 900, 7);

@@ -23,6 +23,9 @@ export function useSound() {
   const thunk = useCallback(() => audioEngine.thunk(), []);
   const key = useCallback(() => audioEngine.key(), []);
   const clink = useCallback(() => audioEngine.clink(), []);
+  const clack = useCallback(() => audioEngine.clack(), []);
+  const mouseClick = useCallback(() => audioEngine.mouseClick(), []);
+  const startup = useCallback(() => audioEngine.startup(), []);
   const scratch = useCallback((level: number) => audioEngine.scratch(level), []);
 
   const setMuted = useCallback((next: boolean) => {
@@ -43,6 +46,9 @@ export function useSound() {
     thunk,
     key,
     clink,
+    clack,
+    mouseClick,
+    startup,
     scratch,
     setMuted,
     toggleMuted,

@@ -7,6 +7,8 @@ import type { RefObject, PointerEvent as ReactPointerEvent } from "react";
 const LONG_PRESS_MS = 280;
 /** Finger travel (px) before the long-press is abandoned and the page scrolls. */
 const SCROLL_SLOP = 8;
+/** Eraser brush diameter in CSS px. */
+const ERASER_SIZE = 30;
 
 export interface UseDoodleOptions {
   /** Returns the current stroke colour as an "r,g,b" triplet, theme-aware. */
@@ -19,6 +21,8 @@ export interface UseDoodleOptions {
   touchActivation?: "always" | "longpress";
   /** Called with a 0..1 "how fast is the pencil moving" value while drawing. */
   onStroke?: (speed: number) => void;
+  /** "erase" rubs out existing strokes instead of drawing. Defaults to "draw". */
+  tool?: "draw" | "erase";
 }
 
 export interface UseDoodleResult {
@@ -34,7 +38,7 @@ export function useDoodle(
   canvasRef: RefObject<HTMLCanvasElement | null>,
   options: UseDoodleOptions
 ): UseDoodleResult {
-  const { getStrokeColor, touchActivation = "always", onStroke } = options;
+  const { getStrokeColor, touchActivation = "always", onStroke, tool = "draw" } = options;
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const drawingRef = useRef(false);
   const lastRef = useRef({ x: 0, y: 0 });
@@ -152,6 +156,19 @@ export function useDoodle(
       if (!ctx) return;
       const p = localPoint(e);
       const last = lastRef.current;
+      if (tool === "erase") {
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.strokeStyle = "#000";
+        ctx.lineWidth = ERASER_SIZE;
+        ctx.beginPath();
+        ctx.moveTo(last.x, last.y);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        ctx.restore();
+        lastRef.current = p;
+        return;
+      }
       const color = getStrokeColor();
       const speed = Math.min(1, Math.hypot(p.x - last.x, p.y - last.y) / 14);
 
@@ -169,7 +186,7 @@ export function useDoodle(
       lastRef.current = p;
       onStroke?.(speed);
     },
-    [getStrokeColor, localPoint, onStroke, cancelPending]
+    [getStrokeColor, localPoint, onStroke, cancelPending, tool]
   );
 
   const stop = useCallback(() => {

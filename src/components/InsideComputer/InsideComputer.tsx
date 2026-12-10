@@ -12,6 +12,7 @@ import { Terminal } from "@/components/Terminal/Terminal";
 import { Sketchbook } from "@/components/Sketchbook/Sketchbook";
 import type { SketchbookHandle } from "@/components/Sketchbook/Sketchbook";
 import { useResume } from "@/hooks/useResume";
+import { audioEngine } from "@/lib/audio-engine";
 import { scrollToSection } from "@/lib/scroll";
 import { createVfs, formatPath, isImageFile } from "@/lib/terminal/vfs";
 import type { FsPath } from "@/lib/terminal/vfs";
@@ -431,7 +432,8 @@ export function InsideComputer({ open, onClose }: InsideComputerProps) {
       const id = setTimeout(() => setPhase("desktop"), 0);
       return () => clearTimeout(id);
     }
-    const toDesktop = setTimeout(() => setPhase("desktop"), 1500);
+    audioEngine.startup();
+    const toDesktop = setTimeout(() => setPhase("desktop"), 2800);
     return () => clearTimeout(toDesktop);
   }, [open]);
 

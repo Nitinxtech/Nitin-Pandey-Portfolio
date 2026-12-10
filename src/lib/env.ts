@@ -22,14 +22,16 @@ const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 
 function loadEnv(): Env {
+  // Blank lines like `KEY=` (copied from .env.example) count as unset.
+  const read = (key: string): string | undefined => process.env[key]?.trim() || undefined;
   const parsed = envSchema.safeParse({
     NODE_ENV: process.env.NODE_ENV,
-    RESEND_API_KEY: process.env.RESEND_API_KEY,
-    CONTACT_TO_EMAIL: process.env.CONTACT_TO_EMAIL,
-    CONTACT_FROM_EMAIL: process.env.CONTACT_FROM_EMAIL,
-    UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
-    UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
-    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+    RESEND_API_KEY: read("RESEND_API_KEY"),
+    CONTACT_TO_EMAIL: read("CONTACT_TO_EMAIL"),
+    CONTACT_FROM_EMAIL: read("CONTACT_FROM_EMAIL"),
+    UPSTASH_REDIS_REST_URL: read("UPSTASH_REDIS_REST_URL"),
+    UPSTASH_REDIS_REST_TOKEN: read("UPSTASH_REDIS_REST_TOKEN"),
+    NEXT_PUBLIC_SITE_URL: read("NEXT_PUBLIC_SITE_URL"),
   });
 
   if (!parsed.success) {

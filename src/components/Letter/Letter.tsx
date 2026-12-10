@@ -80,7 +80,6 @@ export function Letter() {
 
   return (
     <section id="contact" className={styles.contact}>
-      <div className="mono">Final chapter · Air mail</div>
       <h2>
         Write me a <i>letter.</i>
       </h2>

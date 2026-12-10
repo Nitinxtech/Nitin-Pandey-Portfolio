@@ -69,6 +69,54 @@ export function buildStageLayout(
   };
 }
 
+/**
+ * Turns the stage's smooth line into a flowing line with one loop-the-loop
+ * between each pair of milestones. Returns the polyline path and, for each
+ * interior point, how far along it that point is reached.
+ */
+export function buildScribble(
+  points: [number, number][],
+  { radius = 36, from = 0.34, to = 0.66 } = {}
+): { d: string; thresholds: number[] } {
+  const base: { x: number; y: number; f: number; seg: number }[] = [];
+  const targets = points.slice(1, -1).map(([x]) => x);
+  const hitAt: number[] = [];
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!;
+    const b = points[i]!;
+    const h = (b[0] - a[0]) * 0.5;
+    const steps = Math.max(8, Math.ceil(Math.abs(b[0] - a[0]) / 2));
+    for (let k = i === 1 ? 0 : 1; k <= steps; k++) {
+      const t = k / steps;
+      const u = 1 - t;
+      const x =
+        u ** 3 * a[0] + 3 * u * u * t * (a[0] + h) + 3 * u * t * t * (b[0] - h) + t ** 3 * b[0];
+      const y = u ** 3 * a[1] + 3 * u * u * t * a[1] + 3 * u * t * t * b[1] + t ** 3 * b[1];
+      base.push({ x, y, f: t, seg: i });
+    }
+  }
+
+  let d = "";
+  let length = 0;
+  let last: [number, number] | null = null;
+  let target = 0;
+  base.forEach((p) => {
+    // One loop-the-loop per stretch, alternating up and down, like a paper plane's trail.
+    let x = p.x;
+    let y = p.y;
+    if (p.f > from && p.f < to) {
+      const phi = ((p.f - from) / (to - from)) * Math.PI * 2;
+      x += radius * Math.sin(phi);
+      y -= (p.seg % 2 ? 1 : -1) * radius * (1 - Math.cos(phi));
+    }
+    if (last) length += Math.hypot(x - last[0], y - last[1]);
+    last = [x, y];
+    d += `${d ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`;
+    while (target < targets.length && p.x >= targets[target]!) hitAt[target++] = length;
+  });
+  return { d, thresholds: hitAt };
+}
+
 /** Progress (0..1) through a pinned stage given the section's top offset in the viewport. */
 export function stageProgress(sectionTop: number, sectionHeight: number, viewportHeight: number) {
   const travel = Math.max(1, sectionHeight - viewportHeight);

@@ -75,8 +75,8 @@ export const journey: JourneyItem[] = [
     ],
     tech: ["Next.js", "TypeScript", "OpenAI API", "PostgreSQL", "Prisma ORM", "WebSockets"],
     links: [
-      ["Live demo", "https://example.com/"],
-      ["Source", "https://github.com/"],
+      ["Live demo", "https://recrubit.vercel.app/"],
+      ["Source", "https://github.com/Nitinxtech/Major-Project-Final-yr"],
     ],
     url: "projects/recruitbit",
   },
@@ -94,35 +94,32 @@ export const journey: JourneyItem[] = [
     ],
     tech: ["React.js", "Node.js", "WebSockets", "Tailwind CSS", "JWT"],
     links: [
-      ["Live demo", "https://example.com/"],
-      ["Source", "https://github.com/"],
+      ["Live demo", "https://collabscript-project-hackathon-lkq6.vercel.app/"],
+      ["Source", "https://github.com/Nitinxtech/CollabScript"],
     ],
     url: "projects/collabscript",
   },
   {
     type: "project",
     hue: 292,
-    title: "TripMate",
-    tag: "Project · Full-Stack Hotel Booking Platform · 2025",
+    title: "FinMate",
+    tag: "Project · Personal Finance AI · 2026",
     summary:
-      "MVC hotel booking platform with discovery, listings, reservations and geolocation mapping.",
-    long: "Full-stack hotel booking platform on an MVC architecture: hotel discovery, listings, reservations and geolocation mapping.",
+      "Personal finance AI app with Supabase auth, a save-and-resume onboarding wizard and per-user data isolation.",
+    long: "Personal finance AI app built on Next.js and Supabase. Auth with protected dashboard routes, a multi-step onboarding wizard with save and resume, profile editing, and PostgreSQL row-level security for per-user data isolation. Gemini powers the AI features, server-side only.",
     stats: [
-      ["Pattern", "MVC"],
-      ["Maps", "Mapbox API"],
-      ["Data", "MongoDB"],
+      ["Auth", "Supabase"],
+      ["Isolation", "Row-level security"],
+      ["Onboarding", "Save & resume"],
     ],
-    tech: ["Node.js", "Express.js", "MongoDB", "Mapbox API", "EJS"],
-    links: [
-      ["Live demo", "https://example.com/"],
-      ["Source", "https://github.com/"],
-    ],
-    url: "projects/tripmate",
+    tech: ["Next.js", "TypeScript", "Supabase", "Tailwind CSS", "Zod", "Vitest", "Gemini"],
+    links: [["Source", "https://github.com/Nitinxtech/FinMate"]],
+    url: "projects/finmate",
   },
   {
     type: "skills",
     tag: "Skills",
-    title: "The Toolkit",
+    title: "My Skills",
     summary: "What I reach for when building software.",
     groups: [
       ["Languages", ["Java", "JavaScript", "TypeScript", "C#", "SQL"]],
@@ -155,7 +152,7 @@ export const journey: JourneyItem[] = [
   {
     type: "education",
     tag: "Foundation",
-    title: "How it started",
+    title: "Education & Achievements",
     summary: "B.Tech in Computer Science, cloud certifications and hackathon podiums.",
     chips: ["B.Tech CSE", "AZ-900", "AWS Cloud Foundations", "500+ DSA"],
     entries: [
@@ -180,6 +177,10 @@ export const journey: JourneyItem[] = [
         "1st Runner-Up, CG Infinity Hackathon (2025); 4th Position, CG Infinity Hackathon (2026); 500+ DSA problems solved (350+ on LeetCode).",
       ],
     ],
+  },
+  {
+    type: "resume",
+    title: "My Resume",
   },
 ];
 

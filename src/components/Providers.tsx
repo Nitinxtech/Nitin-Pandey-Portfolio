@@ -6,6 +6,7 @@ import { audioEngine } from "@/lib/audio-engine";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { SketchProvider } from "@/contexts/SketchContext";
 import { JourneyStatusProvider } from "@/contexts/JourneyStatusContext";
+import { WindowsProvider } from "@/contexts/WindowsContext";
 import { ThemeSwitch } from "@/components/ThemeSwitch/ThemeSwitch";
 import { Island } from "@/components/Island/Island";
 import { SoundToggle } from "@/components/SoundToggle/SoundToggle";
@@ -19,10 +20,12 @@ export function Providers({ children }: { children: ReactNode }) {
     <ThemeProvider>
       <SketchProvider>
         <JourneyStatusProvider>
-          <ThemeSwitch />
-          <Island />
-          <SoundToggle />
-          {children}
+          <WindowsProvider>
+            <ThemeSwitch />
+            <Island />
+            <SoundToggle />
+            {children}
+          </WindowsProvider>
         </JourneyStatusProvider>
       </SketchProvider>
     </ThemeProvider>

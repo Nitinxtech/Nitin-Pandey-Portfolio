@@ -242,6 +242,104 @@ class AudioEngine {
   clink(): void {
     this.burst(500, 200, 0.25, 0.5);
   }
+
+  /** Mechanical keyboard clack: a bright switch click plus a low bottom-out thock. */
+  clack(): void {
+    if (!this.ctx || this.muted || !this.bus || this.ctx.state !== "running") return;
+    const detune = 0.9 + Math.random() * 0.25;
+    this.burst(4200 * detune, 1800, 0.03, 0.42);
+    this.thock(150 * detune, 0.09, 0.5, 0.012);
+    this.burst(900, 400, 0.05, 0.2);
+  }
+
+  /** Mouse button: a crisp down-click followed by a softer release. */
+  mouseClick(): void {
+    if (!this.ctx || this.muted || !this.bus || this.ctx.state !== "running") return;
+    this.burst(3200, 1400, 0.02, 0.5);
+    this.thock(260, 0.04, 0.35, 0);
+    setTimeout(() => {
+      this.burst(2600, 1200, 0.015, 0.3);
+      this.thock(210, 0.03, 0.2, 0);
+    }, 70);
+  }
+
+  private thock(freq: number, dur: number, vol: number, delay: number): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.bus) return;
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.45, t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(g);
+    g.connect(this.bus);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  /** Original synthesized start-up chime: a rising bell arpeggio over a soft pad. */
+  startup(): void {
+    this.ensure();
+    const ctx = this.ctx;
+    if (!ctx || this.muted || !this.bus) return;
+    void ctx.resume().then(() => {
+      if (ctx.state !== "running" || !this.bus) return;
+      const bus = this.bus;
+      const t0 = ctx.currentTime + 0.05;
+      const tone = (
+        freq: number,
+        start: number,
+        dur: number,
+        vol: number,
+        type: OscillatorType
+      ) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        const s = t0 + start;
+        g.gain.setValueAtTime(0, s);
+        g.gain.linearRampToValueAtTime(vol, s + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0008, s + dur);
+        osc.connect(g);
+        g.connect(bus);
+        osc.start(s);
+        osc.stop(s + dur + 0.05);
+      };
+      // Bell arpeggio (Eb major-ish), each note with a soft octave shimmer.
+      const melody: Array<[number, number]> = [
+        [311.13, 0],
+        [466.16, 0.35],
+        [622.25, 0.7],
+        [415.3, 1.15],
+        [554.37, 1.55],
+        [698.46, 1.95],
+        [932.33, 2.4],
+      ];
+      melody.forEach(([f, at]) => {
+        tone(f, at, 1.8, 0.16, "sine");
+        tone(f * 2, at, 1.2, 0.05, "sine");
+      });
+      // Warm pad that swells and fades under the melody.
+      [155.56, 233.08, 311.13, 392].forEach((f) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = f;
+        g.gain.setValueAtTime(0, t0);
+        g.gain.linearRampToValueAtTime(0.07, t0 + 1.2);
+        g.gain.linearRampToValueAtTime(0.07, t0 + 2.6);
+        g.gain.exponentialRampToValueAtTime(0.0008, t0 + 4.6);
+        osc.connect(g);
+        g.connect(bus);
+        osc.start(t0);
+        osc.stop(t0 + 4.7);
+      });
+    });
+  }
 }
 
 export const audioEngine = new AudioEngine();

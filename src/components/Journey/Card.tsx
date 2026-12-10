@@ -1,7 +1,8 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import type { JourneyItem } from "@/data/types";
+import { site } from "@/data/content";
+import type { JourneyItem, ResumeItem } from "@/data/types";
 import styles from "./Journey.module.css";
 
 export interface CardProps {
@@ -21,7 +22,37 @@ function Tags({ items }: { items: string[] }) {
   );
 }
 
+function ResumeCard({ item, on, style, onOpen }: CardProps & { item: ResumeItem }) {
+  return (
+    <button
+      type="button"
+      className={`${styles.card} ${styles.resume} ${on ? styles.on : ""}`}
+      style={style}
+      onClick={onOpen}
+    >
+      <div className={styles.sheet}>
+        <b className={styles.sheetName}>Nitin Pandey</b>
+        <span className={styles.sheetRole}>{site.role}</span>
+        {[78, 92, 64, 86, 58, 80].map((w, i) => (
+          <i
+            key={i}
+            className={i % 3 === 0 ? styles.sheetHead : styles.sheetLine}
+            style={{ width: `${w}%` }}
+          />
+        ))}
+        <span className={styles.sheen} />
+      </div>
+      <div className={styles.resumeBody}>
+        <h3>{item.title}</h3>
+        <span className={styles.more}>Open resume →</span>
+      </div>
+    </button>
+  );
+}
+
 export function Card({ item, on, style, onOpen }: CardProps) {
+  if (item.type === "resume")
+    return <ResumeCard item={item} on={on} style={style} onOpen={onOpen} />;
   const typeClass =
     item.type === "experience" ? styles.exp : item.type === "project" ? styles.proj : styles.skill;
 

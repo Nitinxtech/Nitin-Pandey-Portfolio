@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { journey } from "@/data/content";
+import { useWindows } from "@/contexts/WindowsContext";
 import { useJourneyMode, takeScrollSnapshot } from "@/hooks/useJourneyMode";
 import { useScrollScratch } from "@/hooks/useScrollScratch";
 import { useSound } from "@/hooks/useSound";
@@ -19,7 +20,7 @@ import styles from "./Journey.module.css";
 export function Journey() {
   const mode = useJourneyMode();
   const sound = useSound();
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const { openIndex, open, minimize, close: closeWindow } = useWindows();
   const [inView, setInView] = useState(false);
 
   // Keep the reader in the same place when the layout flips on resize.
@@ -58,23 +59,28 @@ export function Journey() {
 
   useScrollScratch(inView);
 
-  const close = useCallback(() => setOpenIndex(null), []);
+  const close = useCallback(() => {
+    if (openIndex !== null) closeWindow(openIndex);
+  }, [openIndex, closeWindow]);
+  const minimizeOpen = useCallback(() => {
+    if (openIndex !== null) minimize(openIndex);
+  }, [openIndex, minimize]);
   const openItem = openIndex !== null ? (journey[openIndex] ?? null) : null;
   const showSoundHint = inView && !sound.muted && sound.audioState !== "running";
 
   return (
     <>
       {mode === "horizontal" ? (
-        <JourneyHorizontal onOpen={setOpenIndex} />
+        <JourneyHorizontal onOpen={open} />
       ) : (
-        <JourneyVertical onOpen={setOpenIndex} />
+        <JourneyVertical onOpen={open} />
       )}
       {showSoundHint && (
         <button type="button" className={styles.soundHint} onClick={() => sound.ensure()}>
           tap to enable sound
         </button>
       )}
-      <Modal item={openItem} index={openIndex ?? 0} onClose={close} />
+      <Modal item={openItem} index={openIndex ?? 0} onClose={close} onMinimize={minimizeOpen} />
     </>
   );
 }

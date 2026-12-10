@@ -54,18 +54,8 @@
 .top .mono {
   color: var(--ft-mut);
 }
-.eraseBtn {
-  background: none;
-  border: 1px solid var(--ft-line);
-  color: var(--ft-fg);
-  padding: 7px 12px;
-  border-radius: 99px;
-  font: 11px var(--mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.eraseBtn:hover {
-  background: var(--ft-line);
+.erasing {
+  cursor: var(--eraser-cursor, auto);
 }
 .giant {
   margin: 46px 0 10px;

@@ -148,36 +148,113 @@
   color: #ecebe6;
   border: 1px solid #ffffff22;
 }
-.wbar {
+/* Window controls in the project / resume title bar */
+.xp {
+  background: #101216;
+}
+.titleBar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 11px 14px;
+  gap: 6px;
+  padding: 9px 12px;
   background: #1c1f25;
   border-bottom: 1px solid #ffffff14;
 }
-.wbar i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #ff5f57;
-}
-.wbar i:nth-child(2) {
-  background: #febc2e;
-}
-.wbar i:nth-child(3) {
-  background: #28c840;
-}
-.wbar span {
-  margin: 0 40px 0 12px;
+.titleText {
   flex: 1;
+  min-width: 0;
+  margin-right: 8px;
   background: #0c0e11;
   border-radius: 5px;
   padding: 5px 10px;
   font: 11px var(--mono);
   color: #8c8f98;
   overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+.dlBtn {
+  flex: none;
+  height: 28px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  background: var(--secD);
+  color: #1a1033;
+  font: 700 11px var(--typ);
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.dlBtn:hover {
+  filter: brightness(1.12);
+}
+.ctl {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff1f;
+  border-radius: 6px;
+  background: #ffffff0d;
+  color: #d5d7de;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.ctl svg {
+  width: 11px;
+  height: 11px;
+  stroke: currentColor;
+}
+.ctl svg rect[fill] {
+  fill: currentColor;
+}
+.ctl:hover {
+  background: #ffffff26;
+}
+.ctl:focus-visible {
+  outline: 2px solid var(--secD);
+  outline-offset: 1px;
+}
+.ctlClose:hover {
+  background: #e5484d;
+  border-color: #e5484d;
+  color: #fff;
+}
+.overlay:has(.maxed) {
+  padding: 0;
+}
+.maxed {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+  border-width: 0;
+}
+.maxed .titleBar {
+  border-radius: 0;
+}
+.maxed .pdf {
+  height: calc(100svh - 48px);
+}
+/* Minimizing: the window shrinks into the Island at the top of the screen. */
+.overlay.open.min {
+  opacity: 0;
+  transition: opacity 0.44s ease-in;
+}
+.overlay.open.min .sheet {
+  transform: translate(var(--mx, 0), var(--my, 0)) scale(0.04);
+  opacity: 0.4;
+  transition:
+    transform 0.44s cubic-bezier(0.5, 0, 0.9, 0.4),
+    opacity 0.44s;
 }
 .shot {
   position: relative;
@@ -271,6 +348,13 @@
   background: none;
   color: #ecebe6;
   border: 1.5px solid #ffffff55;
+}
+.pdf {
+  display: block;
+  width: 100%;
+  height: calc(90svh - 48px);
+  border: 0;
+  background: #fff;
 }
 
 .skill {

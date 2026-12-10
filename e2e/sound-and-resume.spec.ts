@@ -54,7 +54,6 @@ test("footer: phone number and a non-broken resume state; phone is not in the me
 }) => {
   await page.goto("/");
   await expect(page.getByRole("link", { name: "+91 9971457889" })).toHaveCount(1);
-  await expect(page.getByText(/resume · coming soon/i)).toBeVisible();
   await expect(page.locator('a[href="/resume.pdf"]')).toHaveCount(0);
   const headHasPhone = await page.evaluate(() => document.head.innerHTML.includes("9971457889"));
   expect(headHasPhone).toBe(false);

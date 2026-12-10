@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { canvasHasInk, drawOnDesk, translateOf } from "./helpers";
+import { canvasHasInk, drawOnDesk } from "./helpers";
 
 test("dragging the keyboard moves it without booting the terminal", async ({ page }) => {
   await page.goto("/");
@@ -47,41 +47,19 @@ test("the desk pencil layer draws a doodle on drag", async ({ page }) => {
 test("there is no Draw button, only a single Erase button", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("button", { name: /^(✎ )?draw$/i })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /erase/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /erase/i }).first()).toBeVisible();
 });
 
-test("Reset desk animates dragged items back and clears the doodles", async ({ page }) => {
+test("the Erase button swaps to Pencil and back", async ({ page }) => {
   await page.goto("/", { waitUntil: "networkidle" });
-  const keyboard = page.getByRole("button", { name: /keyboard/i });
-  const mug = page.getByRole("button", { name: /mug/i });
-
-  for (const item of [keyboard, mug]) {
-    const box = await item.boundingBox();
-    if (!box) throw new Error("desk item not found");
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height / 2;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x - 60, y - 30, { steps: 8 });
-    await page.mouse.up();
-    const moved = await translateOf(item);
-    expect(Math.abs(moved.x) + Math.abs(moved.y)).toBeGreaterThan(30);
-  }
-
-  const canvas = await drawOnDesk(page);
-  expect(await canvasHasInk(canvas)).toBe(true);
-
-  await page.getByRole("button", { name: /erase/i }).click();
-
-  for (const item of [keyboard, mug]) {
-    await expect
-      .poll(async () => {
-        const t = await translateOf(item);
-        return Math.abs(t.x) + Math.abs(t.y);
-      })
-      .toBeLessThan(1);
-  }
-  expect(await canvasHasInk(canvas)).toBe(false);
+  const toggle = page.getByRole("button", { name: /erase/i }).first();
+  await toggle.click();
+  await expect(page.getByRole("button", { name: /pencil/i }).first()).toBeVisible();
+  await page
+    .getByRole("button", { name: /pencil/i })
+    .first()
+    .click();
+  await expect(page.getByRole("button", { name: /erase/i }).first()).toBeVisible();
 });
 
 test("hover shows a round four-arrow icon and no rectangle or 'drag me' label", async ({

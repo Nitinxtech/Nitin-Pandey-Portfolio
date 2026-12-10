@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { site, journey } from "@/data/content";
 import { useJourneyStatus } from "@/contexts/JourneyStatusContext";
+import { useWindows } from "@/contexts/WindowsContext";
 import { useSketchFace } from "@/contexts/SketchContext";
 import { useSound } from "@/hooks/useSound";
 import { scrollToSection } from "@/lib/scroll";
@@ -12,18 +13,30 @@ import styles from "./Island.module.css";
 export function Island() {
   const [expanded, setExpanded] = useState(false);
   const { status } = useJourneyStatus();
+  const { minimized, open, close } = useWindows();
+  const [bump, setBump] = useState(false);
+  const prevCount = useRef(0);
   const { faceUrl } = useSketchFace();
   const sound = useSound();
   const ref = useRef<HTMLDivElement>(null);
 
-  const chapterText =
-    status.index < 0
-      ? "Scroll to begin"
-      : `Chapter ${String(status.index + 1).padStart(2, "0")} — ${status.label}`;
   const pillText =
     status.index < 0
       ? "Open to work"
       : `${String(status.index + 1).padStart(2, "0")} / ${String(journey.length).padStart(2, "0")} · ${status.label}`;
+
+  // A window just landed in the Island: give it a little squish.
+  useEffect(() => {
+    const grew = minimized.length > prevCount.current;
+    prevCount.current = minimized.length;
+    if (!grew) return;
+    const on = setTimeout(() => setBump(true), 0);
+    const off = setTimeout(() => setBump(false), 650);
+    return () => {
+      clearTimeout(on);
+      clearTimeout(off);
+    };
+  }, [minimized.length]);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -46,7 +59,12 @@ export function Island() {
   return (
     <div
       ref={ref}
-      className={`${styles.isl} ${expanded ? styles.expanded : ""}`}
+      className={`${styles.isl} ${expanded ? styles.expanded : ""} ${bump ? styles.bump : ""}`}
+      style={
+        {
+          "--extra": minimized.length ? `${minimized.length * 40 + 34}px` : "0px",
+        } as React.CSSProperties
+      }
       role="button"
       tabIndex={0}
       aria-label="Status"
@@ -61,6 +79,11 @@ export function Island() {
       <div className={styles.pill}>
         <i className={styles.dot} />
         <span className={styles.pillText}>{pillText}</span>
+        {minimized.length > 0 && (
+          <span className={styles.badge} aria-label={`${minimized.length} minimized`}>
+            {minimized.length}
+          </span>
+        )}
         <i className={styles.lens} />
       </div>
       <div className={styles.expand}>
@@ -108,7 +131,38 @@ export function Island() {
             Email
           </a>
         </div>
-        <div className={styles.chapter}>{chapterText}</div>
+        {minimized.length > 0 && (
+          <div className={styles.tasks}>
+            <div className={styles.tasksHead}>Minimized</div>
+            {minimized.map((i) => (
+              <div key={i} className={styles.task}>
+                <button
+                  type="button"
+                  className={styles.taskOpen}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setExpanded(false);
+                    open(i);
+                  }}
+                >
+                  <i className={styles.taskIcon} aria-hidden="true" />
+                  <span>{journey[i]?.title}</span>
+                </button>
+                <button
+                  type="button"
+                  className={styles.taskClose}
+                  aria-label={`Close ${journey[i]?.title}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    close(i);
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
       <div className={styles.bar} style={{ width: `${status.percent}%` }} />
     </div>

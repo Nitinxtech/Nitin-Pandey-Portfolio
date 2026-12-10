@@ -64,4 +64,9 @@ export interface EducationItem {
   entries: [when: string, headline: string, detail: string][];
 }
 
-export type JourneyItem = ExperienceItem | ProjectItem | SkillsItem | EducationItem;
+export interface ResumeItem {
+  type: "resume";
+  title: string;
+}
+
+export type JourneyItem = ExperienceItem | ProjectItem | SkillsItem | EducationItem | ResumeItem;

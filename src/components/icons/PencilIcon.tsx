@@ -9,7 +9,7 @@ export interface PencilIconProps {
 }
 
 /** The decorative graphite pencil used by the Journey and the Sketchbook. */
-export function PencilIcon({ className, label = "NITIN PANDEY · 2B" }: PencilIconProps) {
+export function PencilIcon({ className, label = "nitinpandey.dev@gmail.com" }: PencilIconProps) {
   const uid = useId();
   const bodyId = `pencil-body-${uid}`;
   const ferruleId = `pencil-ferrule-${uid}`;
@@ -36,11 +36,11 @@ export function PencilIcon({ className, label = "NITIN PANDEY · 2B" }: PencilIc
       <path d="M5.3 34v98M10.7 34v98" stroke="#000" strokeOpacity=".35" strokeWidth=".4" />
       <rect x="1" y="37" width="14" height="2.4" fill="#c4432b" />
       <text
-        transform="translate(9.9 126) rotate(-90)"
-        fontSize="6"
+        transform="translate(9.6 128) rotate(-90)"
+        fontSize="5"
         fill="#b4b6bd"
         fontFamily="var(--font-mono), monospace"
-        letterSpacing="1.1"
+        letterSpacing=".25"
       >
         {label}
       </text>

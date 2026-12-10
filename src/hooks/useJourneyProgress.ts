@@ -67,11 +67,16 @@ export function useJourneyProgress({
     window.addEventListener("resize", computeTarget);
 
     let raf = 0;
-    function loop() {
+    let last = performance.now();
+    function loop(now: number) {
+      // Frame-rate independent easing so the pencil glides the same on any display.
+      const dt = Math.min(64, now - last);
+      last = now;
       const state = stateRef.current;
       const diff = targetRef.current - state.cur;
-      if (Number.isFinite(diff) && Math.abs(diff) > 0.4) {
-        const next = { cur: state.cur + diff * 0.14, length: state.length };
+      if (Number.isFinite(diff) && Math.abs(diff) > 0.05) {
+        const k = 1 - Math.exp(-dt / 140);
+        const next = { cur: state.cur + diff * k, length: state.length };
         stateRef.current = next;
         listenersRef.current.forEach((l) => l());
       }

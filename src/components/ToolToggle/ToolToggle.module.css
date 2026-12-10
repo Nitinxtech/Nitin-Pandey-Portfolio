@@ -1,0 +1,83 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 15px;
+  border-radius: 99px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 600 11px var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: 0 6px 18px -8px var(--accent-glow);
+  transition:
+    transform 0.2s cubic-bezier(0.2, 1.3, 0.4, 1),
+    background 0.2s,
+    box-shadow 0.2s;
+}
+.btn:hover {
+  background: var(--accent-hover);
+  transform: translateY(-2px) scale(1.05);
+  box-shadow: 0 10px 22px -8px var(--accent-glow);
+}
+.btn:active {
+  transform: scale(0.96);
+}
+
+.icon {
+  position: relative;
+  width: 15px;
+  height: 15px;
+  display: inline-block;
+}
+.icon svg {
+  position: absolute;
+  inset: 0;
+  transition:
+    transform 0.3s cubic-bezier(0.2, 1.3, 0.4, 1),
+    opacity 0.2s;
+}
+.pencilIcon {
+  opacity: 0;
+  transform: rotate(-70deg) scale(0.5);
+}
+.pencilMode .eraserIcon {
+  opacity: 0;
+  transform: rotate(70deg) scale(0.5);
+}
+.pencilMode .pencilIcon {
+  opacity: 1;
+  transform: none;
+}
+.btn:hover .eraserIcon {
+  transform: rotate(-18deg) scale(1.1);
+}
+.pencilMode:hover .pencilIcon {
+  transform: rotate(12deg) scale(1.1);
+}
+.pencilMode:hover .eraserIcon {
+  transform: rotate(70deg) scale(0.5);
+}
+
+/* Dark theme: a quieter glass pill that still lights up on hover. */
+:global([data-theme="dark"]) .btn {
+  background: #ffffff10;
+  color: var(--ft-fg, #e5e2d6);
+  border-color: var(--ft-line, #ffffff22);
+  box-shadow: none;
+  backdrop-filter: blur(6px);
+}
+:global([data-theme="dark"]) .btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 10px 22px -8px var(--accent-glow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .icon svg {
+    transition: none;
+  }
+}

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { site } from "@/data/content";
 import type { JourneyItem } from "@/data/types";
 import styles from "./Modal.module.css";
 
@@ -9,10 +10,7 @@ export interface ModalProps {
   item: JourneyItem | null;
   index: number;
   onClose: () => void;
-}
-
-function pad2(n: number) {
-  return n < 10 ? `0${n}` : String(n);
+  onMinimize: () => void;
 }
 
 function Tags({ items, className }: { items: string[]; className: string }) {
@@ -25,7 +23,7 @@ function Tags({ items, className }: { items: string[]; className: string }) {
   );
 }
 
-function ModalBody({ item, index }: { item: JourneyItem; index: number }) {
+function ModalBody({ item, maximized }: { item: JourneyItem; maximized: boolean }) {
   if (item.type === "experience") {
     return (
       <div className={styles.exp}>
@@ -33,7 +31,6 @@ function ModalBody({ item, index }: { item: JourneyItem; index: number }) {
         <i className={`${styles.hole} ${styles.h2}`} />
         <i className={`${styles.hole} ${styles.h3}`} />
         {item.now && <div className={styles.stamp}>ACTIVE</div>}
-        <small>WORK ORDER № {pad2(index + 1)}</small>
         <h2>{item.title}</h2>
         <div className={styles.co}>{item.company}</div>
         <div className={styles.meta}>
@@ -53,15 +50,8 @@ function ModalBody({ item, index }: { item: JourneyItem; index: number }) {
   if (item.type === "project") {
     return (
       <div className={styles.proj} style={{ "--h": item.hue } as React.CSSProperties}>
-        <div className={styles.wbar}>
-          <i />
-          <i />
-          <i />
-          <span>{item.url}</span>
-        </div>
         <div className={styles.shot} />
         <div className={styles.projBody}>
-          <small>{item.tag.toUpperCase()}</small>
           <h2>{item.title}</h2>
           <p>{item.long}</p>
           <div className={styles.stats}>
@@ -89,10 +79,22 @@ function ModalBody({ item, index }: { item: JourneyItem; index: number }) {
     );
   }
 
+  if (item.type === "resume") {
+    return (
+      <div className={styles.proj}>
+        <iframe
+          key={String(maximized)}
+          className={styles.pdf}
+          src={`${site.resumePath}#toolbar=0&navpanes=0&zoom=85`}
+          title="Nitin Pandey resume"
+        />
+      </div>
+    );
+  }
+
   if (item.type === "skills") {
     return (
       <div className={styles.skill}>
-        <small>SKETCHBOOK · THE TOOLKIT</small>
         <h2>{item.title}</h2>
         {item.groups.map(([heading, items], i) => (
           <div key={i}>
@@ -106,7 +108,6 @@ function ModalBody({ item, index }: { item: JourneyItem; index: number }) {
 
   return (
     <div className={styles.skill}>
-      <small>SKETCHBOOK · FOUNDATION</small>
       <h2>{item.title}</h2>
       {item.entries.map(([when, headline, detail], i) => (
         <div key={i} className={styles.eduEntry}>
@@ -119,10 +120,46 @@ function ModalBody({ item, index }: { item: JourneyItem; index: number }) {
   );
 }
 
-export function Modal({ item, index, onClose }: ModalProps) {
+/** Project and resume popups are app windows with Windows XP controls. */
+function windowTitle(item: JourneyItem | null): string | null {
+  if (item?.type === "project") return item.url;
+  if (item?.type === "resume") return "Nitin_Pandey_Resume.pdf";
+  return null;
+}
+
+export function Modal({ item, index, onClose, onMinimize }: ModalProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [maxFor, setMaxFor] = useState<number | null>(null);
+  const [minFor, setMinFor] = useState<number | null>(null);
+  const title = windowTitle(item);
+  const maximized = maxFor === index;
+  const minimizing = minFor === index;
+
+  const handleClose = useCallback(() => {
+    setMaxFor(null);
+    onClose();
+  }, [onClose]);
+
+  const handleMinimize = useCallback(() => {
+    const sheet = sheetRef.current;
+    if (!sheet || timer.current) return;
+    // Fly the window toward the Island at the top centre of the screen.
+    const r = sheet.getBoundingClientRect();
+    sheet.style.setProperty("--mx", `${window.innerWidth / 2 - (r.left + r.width / 2)}px`);
+    sheet.style.setProperty("--my", `${28 - (r.top + r.height / 2)}px`);
+    setMinFor(index);
+    timer.current = setTimeout(() => {
+      timer.current = undefined;
+      setMinFor(null);
+      setMaxFor(null);
+      onMinimize();
+    }, 440);
+  }, [index, onMinimize]);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   useEffect(() => {
     if (!item) return;
@@ -132,7 +169,7 @@ export function Modal({ item, index, onClose }: ModalProps) {
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
-        onClose();
+        handleClose();
         return;
       }
       if (e.key !== "Tab" || !sheetRef.current) return;
@@ -157,7 +194,7 @@ export function Modal({ item, index, onClose }: ModalProps) {
       document.body.classList.remove("lock-scroll");
       previouslyFocused.current?.focus?.();
     };
-  }, [item, onClose]);
+  }, [item, handleClose]);
 
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -168,29 +205,86 @@ export function Modal({ item, index, onClose }: ModalProps) {
 
   return createPortal(
     <div
-      className={`${styles.overlay} ${item ? styles.open : ""}`}
+      className={`${styles.overlay} ${item ? styles.open : ""} ${minimizing ? styles.min : ""}`}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleClose();
       }}
       role={item ? "presentation" : undefined}
     >
       <div
-        className={styles.sheet}
+        className={`${styles.sheet} ${title ? styles.xp : ""} ${maximized ? styles.maxed : ""}`}
         ref={sheetRef}
         role="dialog"
         aria-modal="true"
         aria-label={item?.title ?? "Details"}
       >
-        <button
-          ref={closeRef}
-          type="button"
-          className={styles.closeBtn}
-          aria-label="Close"
-          onClick={onClose}
-        >
-          ×
-        </button>
-        {item && <ModalBody item={item} index={index} />}
+        {title ? (
+          <div className={styles.titleBar}>
+            <span className={styles.titleText}>{title}</span>
+            {item?.type === "resume" && (
+              <a
+                className={styles.dlBtn}
+                href={site.resumePath}
+                download="Nitin-Pandey-Resume.pdf"
+                title="Download resume"
+              >
+                ↓ Download
+              </a>
+            )}
+            <button
+              type="button"
+              className={styles.ctl}
+              aria-label="Minimize"
+              title="Minimize to the Island"
+              onClick={handleMinimize}
+            >
+              <svg viewBox="0 0 10 10" aria-hidden="true">
+                <rect x="1" y="7" width="5" height="2" fill="#fff" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className={styles.ctl}
+              aria-label={maximized ? "Restore" : "Maximize"}
+              title={maximized ? "Restore" : "Maximize"}
+              onClick={() => setMaxFor(maximized ? null : index)}
+            >
+              <svg viewBox="0 0 10 10" aria-hidden="true" fill="none" stroke="#fff">
+                {maximized ? (
+                  <>
+                    <path d="M3.5 3.5V1.5h5v5h-2" strokeWidth="1" />
+                    <rect x="1.5" y="3.5" width="5" height="5" strokeWidth="1.6" />
+                  </>
+                ) : (
+                  <rect x="1.5" y="1.5" width="7" height="7" strokeWidth="1.8" />
+                )}
+              </svg>
+            </button>
+            <button
+              ref={closeRef}
+              type="button"
+              className={`${styles.ctl} ${styles.ctlClose}`}
+              aria-label="Close"
+              title="Close"
+              onClick={handleClose}
+            >
+              <svg viewBox="0 0 10 10" aria-hidden="true" stroke="#fff" strokeWidth="1.8">
+                <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" />
+              </svg>
+            </button>
+          </div>
+        ) : (
+          <button
+            ref={closeRef}
+            type="button"
+            className={styles.closeBtn}
+            aria-label="Close"
+            onClick={handleClose}
+          >
+            ×
+          </button>
+        )}
+        {item && <ModalBody item={item} maximized={maximized} />}
       </div>
     </div>,
     document.body

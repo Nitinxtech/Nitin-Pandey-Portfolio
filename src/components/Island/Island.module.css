@@ -23,7 +23,7 @@
 }
 .isl.expanded {
   width: min(92vw, 380px);
-  height: 226px;
+  height: calc(226px + var(--extra, 0px));
   border-radius: 34px;
 }
 .isl.hidden,
@@ -197,4 +197,94 @@
   letter-spacing: 0.1em;
   color: #ffffff80;
   text-transform: uppercase;
+}
+.badge {
+  flex: none;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #0b5bff;
+  color: #fff;
+  font: 700 10px/16px var(--mono);
+  text-align: center;
+}
+.bump {
+  animation: isl-bump 0.65s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes isl-bump {
+  0% {
+    transform: translateX(-50%) scale(1);
+  }
+  30% {
+    transform: translateX(-50%) scale(1.14, 0.86);
+  }
+  60% {
+    transform: translateX(-50%) scale(0.95, 1.1);
+  }
+  100% {
+    transform: translateX(-50%) scale(1);
+  }
+}
+.tasks {
+  margin-top: 12px;
+}
+.tasksHead {
+  font: 10px var(--mono);
+  letter-spacing: 0.1em;
+  color: #ffffff80;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.task {
+  display: flex;
+  gap: 6px;
+  height: 34px;
+  margin-bottom: 6px;
+}
+.task button {
+  border: 0;
+  border-radius: 10px;
+  background: #ffffff1f;
+  color: #fff;
+  cursor: pointer;
+}
+.taskOpen {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  font:
+    600 12px -apple-system,
+    Arial,
+    sans-serif;
+  text-align: left;
+}
+.taskOpen span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.taskIcon {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 2px;
+  background:
+    linear-gradient(#f25022 0 0) 0 0/50% 50% no-repeat,
+    linear-gradient(#7fba00 0 0) 100% 0/50% 50% no-repeat,
+    linear-gradient(#00a4ef 0 0) 0 100%/50% 50% no-repeat,
+    linear-gradient(#ffb900 0 0) 100% 100%/50% 50% no-repeat;
+}
+.taskClose {
+  width: 34px;
+  font-size: 18px;
+}
+.taskOpen:hover {
+  background: #ffffff33;
+}
+.taskClose:hover {
+  background: #d9441e;
 }

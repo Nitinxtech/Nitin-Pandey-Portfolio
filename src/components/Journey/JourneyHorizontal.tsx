@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import { journey } from "@/data/content";
 import { useJourneyStatus } from "@/contexts/JourneyStatusContext";
 import { useJourneyProgress } from "@/hooks/useJourneyProgress";
-import { buildStageLayout } from "@/lib/journey-stage";
+import { buildScribble, buildStageLayout } from "@/lib/journey-stage";
 import { PencilIcon } from "@/components/icons/PencilIcon";
 import { Card } from "./Card";
 import type { JourneyLayoutProps } from "./JourneyVertical";
@@ -23,12 +23,14 @@ export function JourneyHorizontal({ onOpen }: JourneyLayoutProps) {
   const { setStatus } = useJourneyStatus();
   const [viewport, setViewport] = useState({ w: 1440, h: 900 });
   const [length, setLength] = useState(0);
-  const [thresholds, setThresholds] = useState<number[]>([]);
 
   const layout = useMemo(
     () => buildStageLayout(viewport.w, viewport.h, journey.length),
     [viewport.w, viewport.h]
   );
+
+  const scribble = useMemo(() => buildScribble(layout.points), [layout]);
+  const thresholds = scribble.thresholds;
 
   useEffect(() => {
     const update = () =>
@@ -42,24 +44,10 @@ export function JourneyHorizontal({ onOpen }: JourneyLayoutProps) {
     return () => window.removeEventListener("resize", update);
   }, []);
 
-  // Where along the path each item sits (by x), so cards can reveal as the pencil nears.
   useEffect(() => {
     const path = pathRef.current;
-    if (!path) return;
-    const total = path.getTotalLength();
-    setLength(total);
-    const next = layout.points.slice(1, -1).map(([targetX]) => {
-      let lo = 0;
-      let hi = total;
-      for (let k = 0; k < 26; k++) {
-        const mid = (lo + hi) / 2;
-        if (path.getPointAtLength(mid).x < targetX) lo = mid;
-        else hi = mid;
-      }
-      return lo;
-    });
-    setThresholds(next);
-  }, [layout]);
+    if (path) setLength(path.getTotalLength());
+  }, [scribble]);
 
   const { cur } = useJourneyProgress({ containerRef: sectionRef, length, mode: "stage" });
 
@@ -90,7 +78,13 @@ export function JourneyHorizontal({ onOpen }: JourneyLayoutProps) {
     const pencil = pencilRef.current;
     if (!path || !pencil || length <= 0) return;
     const p = path.getPointAtLength(Math.min(cur, length));
+    const q = path.getPointAtLength(Math.min(cur + 6, length));
     pencil.style.transform = `translate(${p.x}px, ${p.y}px)`;
+    // The pencil leans into the direction it is drawing, so loops feel hand-made.
+    const lean =
+      Math.max(-1, Math.min(1, (q.y - p.y) / 6)) * 22 +
+      Math.max(-1, Math.min(1, (q.x - p.x) / 6)) * -6;
+    pencil.style.setProperty("--lean", `${lean.toFixed(1)}deg`);
   }, [cur, length]);
 
   const progress = length > 0 ? cur / length : 0;
@@ -131,7 +125,7 @@ export function JourneyHorizontal({ onOpen }: JourneyLayoutProps) {
             <g filter="url(#journey-graphite-h)" fill="none" strokeLinecap="round">
               <path
                 ref={pathRef}
-                d={layout.d}
+                d={scribble.d}
                 className={styles.pathLine}
                 strokeWidth={2.4}
                 opacity={0.92}
@@ -139,11 +133,12 @@ export function JourneyHorizontal({ onOpen }: JourneyLayoutProps) {
                 strokeDashoffset={length - cur}
               />
               <path
-                d={layout.d}
+                d={scribble.d}
                 className={styles.pathLine}
-                strokeWidth={0.7}
-                opacity={0.4}
-                transform="translate(1.5,2)"
+                style={{ stroke: "var(--accent)" }}
+                strokeWidth={1.1}
+                opacity={0.55}
+                transform="translate(2,3)"
                 strokeDasharray={length}
                 strokeDashoffset={length - cur}
               />
@@ -172,6 +167,14 @@ export function JourneyHorizontal({ onOpen }: JourneyLayoutProps) {
           </svg>
 
           <div className={`${styles.pencilWrap} ${cur < 2 ? styles.idle : ""}`} ref={pencilRef}>
+            <span className={styles.dust} aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
             <PencilIcon className={styles.pencilSvg} />
           </div>
 

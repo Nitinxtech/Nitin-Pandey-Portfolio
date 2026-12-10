@@ -11,6 +11,8 @@ import { useDoodle } from "@/hooks/useDoodle";
 import { useSound } from "@/hooks/useSound";
 import { FourArrowIcon } from "@/components/icons/FourArrowIcon";
 import { InsideComputer } from "@/components/InsideComputer/InsideComputer";
+import { ToolToggle } from "@/components/ToolToggle/ToolToggle";
+import type { DoodleTool } from "@/components/ToolToggle/ToolToggle";
 import styles from "./Desk.module.css";
 
 const TOUCH_HINT_KEY = "desk-touch-hint-shown";
@@ -35,7 +37,6 @@ interface DeskPartProps {
   className: string;
   label: string;
   drag: UseDraggableResult;
-  animate: boolean;
   pulse?: boolean;
   onKeyDown?: (e: ReactKeyboardEvent) => void;
   children: ReactNode;
@@ -46,13 +47,12 @@ interface DeskPartProps {
  * 2px lift and a round four-arrow icon; the first hover also plays a short
  * wiggle. A plain click is never triggered by a drag (see useDraggable).
  */
-function DeskPart({ className, label, drag, animate, pulse, onKeyDown, children }: DeskPartProps) {
+function DeskPart({ className, label, drag, pulse, onKeyDown, children }: DeskPartProps) {
   const [wiggled, setWiggled] = useState(false);
   const classes = [
     styles.part,
     className,
     drag.dragging ? styles.dragging : "",
-    animate ? styles.animating : "",
     wiggled ? styles.wiggle : "",
     pulse ? styles.pulse : "",
   ].join(" ");
@@ -95,8 +95,7 @@ export function Desk() {
   const sound = useSound();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [insideOpen, setInsideOpen] = useState(false);
-  const [animating, setAnimating] = useState(false);
-  const animTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [tool, setTool] = useState<DoodleTool>("draw");
   // Touch devices get a one-time pulse hint. Read after hydration so the
   // server and first client render agree.
   const [pulseHint, setPulseHint] = useState(false);
@@ -118,6 +117,7 @@ export function Desk() {
     getStrokeColor,
     touchActivation: "longpress",
     onStroke: (speed) => sound.scratch(speed),
+    tool,
   });
 
   const openTerminal = useCallback(() => {
@@ -142,14 +142,14 @@ export function Desk() {
   const keyboard = useDraggable({
     onActivate: () => {
       sound.ensure();
-      sound.key();
+      sound.clack();
     },
     ...dragSounds,
   });
   const mouseItem = useDraggable({
     onActivate: () => {
       sound.ensure();
-      sound.tap();
+      sound.mouseClick();
     },
     ...dragSounds,
   });
@@ -174,27 +174,6 @@ export function Desk() {
     return () => clearTimeout(id);
   }, [pulseHint]);
 
-  useEffect(
-    () => () => {
-      if (animTimer.current) clearTimeout(animTimer.current);
-    },
-    []
-  );
-
-  /** Animate every item back to its start position and wipe the doodles. */
-  const resetDesk = useCallback(() => {
-    sound.ensure();
-    sound.tap();
-    setAnimating(true);
-    monitor.reset();
-    keyboard.reset();
-    mouseItem.reset();
-    mug.reset();
-    doodle.clear();
-    if (animTimer.current) clearTimeout(animTimer.current);
-    animTimer.current = setTimeout(() => setAnimating(false), 650);
-  }, [monitor, keyboard, mouseItem, mug, doodle, sound]);
-
   const monitorKeyDown = useCallback(
     (e: ReactKeyboardEvent) => {
       if (e.key === "Enter" || e.key === " ") {
@@ -208,7 +187,11 @@ export function Desk() {
   );
 
   return (
-    <section id="desk" className={styles.desk} aria-label="Desk">
+    <section
+      id="desk"
+      className={`${styles.desk} ${tool === "erase" ? styles.erasing : ""}`}
+      aria-label="Desk"
+    >
       <div className={styles.room}>
         <div className={styles.dsk} aria-hidden="true" />
         <canvas
@@ -227,7 +210,6 @@ export function Desk() {
         />
         <div className={styles.dgrid}>
           <div className={styles.copy} data-testid="desk-copy">
-            <div className={`mono ${styles.copyMono}`}>Portfolio · 2026 · {site.city}</div>
             <h1 className={styles.heading}>
               Nitin
               <br />
@@ -235,8 +217,8 @@ export function Desk() {
             </h1>
             <div className={styles.role}>{site.role}</div>
             <p>
-              I build web and mobile products and the systems underneath them. This desk holds my
-              archive. Switch the old computer on and talk to it.
+              I&apos;m a full-stack and AI applications developer, shipping fast with AI around
+              every step. Switch the old computer on and talk to it.
             </p>
             <button type="button" className={styles.boot} onClick={openTerminal}>
               Boot the terminal <span>↗</span>
@@ -251,7 +233,6 @@ export function Desk() {
                 className={styles.pMon}
                 label="Switch on the computer and open its terminal. Draggable, arrow keys move it."
                 drag={monitor}
-                animate={animating}
                 onKeyDown={monitorKeyDown}
               >
                 <div className={styles.mon}>
@@ -304,7 +285,6 @@ export function Desk() {
                 className={styles.pKb}
                 label="Keyboard. Click for a clack, drag to move, arrow keys to nudge."
                 drag={keyboard}
-                animate={animating}
                 pulse={pulseHint}
               >
                 <div className={styles.kbBase}>
@@ -323,7 +303,6 @@ export function Desk() {
                 className={styles.pMouse}
                 label="Mouse. Click for a click, drag to move, arrow keys to nudge."
                 drag={mouseItem}
-                animate={animating}
                 pulse={pulseHint}
               >
                 <svg className={styles.cable} viewBox="0 0 30 26" aria-hidden="true">
@@ -337,7 +316,6 @@ export function Desk() {
                 className={styles.pMug}
                 label="Coffee mug. Click for a clink, drag to move, arrow keys to nudge."
                 drag={mug}
-                animate={animating}
                 pulse={pulseHint}
               >
                 <div className={styles.steam} aria-hidden="true">
@@ -350,37 +328,17 @@ export function Desk() {
             </div>
           </div>
         </div>
-
-        <div className={`${styles.hint} mono`}>
-          <span>
-            scroll for my journey ↓
-            <span className={styles.hintMore}>
-              {" "}
-              &nbsp;·&nbsp; everything on the desk can be dragged, and the background can be doodled
-              on
-            </span>
-          </span>
-        </div>
       </div>
 
-      <button type="button" className={styles.resetDesk} onClick={resetDesk} aria-label="Erase">
-        <svg
-          viewBox="0 0 24 24"
-          width="14"
-          height="14"
-          aria-hidden="true"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M16.2 3.8a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L10.5 17.5l-5-5Z" />
-          <path d="M5.5 12.5 3.8 14.2a2 2 0 0 0 0 2.8l2.7 2.7a2 2 0 0 0 1.4.6H20" />
-          <path d="m8 9 7 7" />
-        </svg>
-        Erase
-      </button>
+      <ToolToggle
+        className={styles.resetDesk}
+        tool={tool}
+        onToggle={() => {
+          sound.ensure();
+          sound.tap();
+          setTool((t) => (t === "draw" ? "erase" : "draw"));
+        }}
+      />
 
       <InsideComputer open={insideOpen} onClose={closeTerminal} />
     </section>

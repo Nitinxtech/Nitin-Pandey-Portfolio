@@ -56,24 +56,10 @@ test("desktop: a pinned stage moves a wide track sideways while the pencil draws
   expect(second!.y).toBeGreaterThan(lineY - 30);
 });
 
-test("desktop: the resting pencil by My Journey disappears once the stage is reached", async ({
-  page,
-}, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "desktop only");
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/", { waitUntil: "networkidle" });
-  const pencil = page.getByTestId("rest-pencil");
-  await expect(pencil).toBeVisible();
-  await expect(pencil).toHaveCSS("opacity", "1");
-  await page.getByRole("button", { name: /my journey/i }).click();
-  await expect(pencil).toHaveCSS("opacity", "0", { timeout: 5000 });
-});
-
-test("mobile: the vertical journey is unchanged and has no resting pencil", async ({ page }) => {
+test("mobile: the vertical journey is unchanged", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/", { waitUntil: "networkidle" });
   await expect(page.locator(section)).toHaveAttribute("data-layout", "vertical");
-  await expect(page.getByTestId("rest-pencil")).toHaveCount(0);
   const height = await page.locator(section).evaluate((el) => el.getBoundingClientRect().height);
   // Vertical layout: 150 + items * 270 + 130 on narrow screens.
   expect(height).toBeGreaterThan(2000);
