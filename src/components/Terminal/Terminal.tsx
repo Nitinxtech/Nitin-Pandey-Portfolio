@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, FormEvent } from "react";
 import Image from "next/image";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -9,10 +9,10 @@ import { useSound } from "@/hooks/useSound";
 import { useResume } from "@/hooks/useResume";
 import { scrollToSection } from "@/lib/scroll";
 import { SUGGESTED_COMMANDS, listCommandNames, runCommand } from "@/lib/terminal/commands";
-import type { CommandContext, TerminalNode } from "@/lib/terminal/types";
+import type { AppId, CommandContext, TerminalNode } from "@/lib/terminal/types";
+import { formatPath } from "@/lib/terminal/vfs";
+import type { FsPath, Vfs } from "@/lib/terminal/vfs";
 import styles from "./Terminal.module.css";
-
-const PROMPT = "C:\\Users\\visitor>";
 
 interface OutputLine {
   id: number;
@@ -22,15 +22,19 @@ interface OutputLine {
 interface EchoLine {
   id: number;
   text: string;
+  prompt: string;
 }
 
 type DisplayLine = ({ type: "echo" } & EchoLine) | ({ type: "node" } & OutputLine);
 
 export interface TerminalProps {
   active: boolean;
+  fs: Vfs;
   onExit: () => void;
   playSketch: () => void;
   openPhotoPicker: () => void;
+  launchApp: (app: AppId, path?: FsPath) => void;
+  refresh: () => void;
 }
 
 function renderNode(node: TerminalNode, faceUrl: string | null) {
@@ -142,7 +146,17 @@ function renderNode(node: TerminalNode, faceUrl: string | null) {
   }
 }
 
-export function Terminal({ active, onExit, playSketch, openPhotoPicker }: TerminalProps) {
+export function Terminal({
+  active,
+  fs,
+  onExit,
+  playSketch,
+  openPhotoPicker,
+  launchApp,
+  refresh,
+}: TerminalProps) {
+  useSyncExternalStore(fs.subscribe, fs.getVersion, fs.getVersion);
+  const prompt = `${formatPath(fs.cwd)}>`;
   const { toggle: toggleThemeOrigin, theme } = useTheme();
   const sound = useSound();
   const resume = useResume();
@@ -169,8 +183,11 @@ export function Terminal({ active, onExit, playSketch, openPhotoPicker }: Termin
     ]);
   }, []);
 
-  const appendEcho = useCallback((text: string) => {
-    setLines((prev) => [...prev, { type: "echo" as const, id: nextId(), text }]);
+  const appendEcho = useCallback((text: string, promptText: string) => {
+    setLines((prev) => [
+      ...prev,
+      { type: "echo" as const, id: nextId(), text, prompt: promptText },
+    ]);
   }, []);
 
   useEffect(() => {
@@ -179,6 +196,9 @@ export function Terminal({ active, onExit, playSketch, openPhotoPicker }: Termin
 
   const buildContext = useCallback((): CommandContext => {
     return {
+      fs,
+      launchApp,
+      refresh,
       mutedRef,
       toggleTheme: () => {
         const rect = document.querySelector("[data-theme-switch]")?.getBoundingClientRect();
@@ -196,11 +216,22 @@ export function Terminal({ active, onExit, playSketch, openPhotoPicker }: Termin
       downloadResume: resume.download,
       history: history.current,
     };
-  }, [toggleThemeOrigin, theme, sound, resume, playSketch, openPhotoPicker, onExit]);
+  }, [
+    toggleThemeOrigin,
+    theme,
+    sound,
+    resume,
+    playSketch,
+    openPhotoPicker,
+    onExit,
+    fs,
+    launchApp,
+    refresh,
+  ]);
 
   const runLine = useCallback(
     (raw: string) => {
-      appendEcho(raw);
+      appendEcho(raw, `${formatPath(fs.cwd)}>`);
       const trimmed = raw.trim();
       if (!trimmed) return;
       history.current.push(trimmed);
@@ -223,7 +254,7 @@ export function Terminal({ active, onExit, playSketch, openPhotoPicker }: Termin
       }
       if (outcome.nodes) appendNodes(outcome.nodes);
     },
-    [appendEcho, appendNodes, buildContext]
+    [appendEcho, appendNodes, buildContext, fs]
   );
 
   const bootTerminal = useCallback(() => {
@@ -297,6 +328,26 @@ export function Terminal({ active, onExit, playSketch, openPhotoPicker }: Termin
         }
       } else if (e.key === "Tab") {
         e.preventDefault();
+        const spaced = value.match(/^(.*\s)(\S*)$/);
+        if (spaced) {
+          const [, head, token] = spaced;
+          const cut = Math.max(token!.lastIndexOf("\\"), token!.lastIndexOf("/")) + 1;
+          const dirPart = token!.slice(0, cut);
+          const namePart = token!.slice(cut).replace(/^"/, "").toLowerCase();
+          const base = fs.resolve(dirPart || ".");
+          const names = (base && fs.list(base)) || [];
+          const matches = names.filter((n) => n.name.toLowerCase().startsWith(namePart));
+          const finish = (n: (typeof names)[number]) => {
+            const full = `${dirPart.replace(/^"/, "")}${n.name}${n.node.type === "dir" ? "\\" : ""}`;
+            return /\s/.test(full) ? `"${full}` : full;
+          };
+          if (matches.length === 1) setValue(head + finish(matches[0]!));
+          else if (matches.length > 1)
+            appendNodes([
+              { kind: "text", tone: "dim", text: matches.map((n) => n.name).join("  ") },
+            ]);
+          return;
+        }
         const v = value.toLowerCase();
         if (!v) return;
         const matches = listCommandNames().filter((n) => n.startsWith(v));
@@ -308,7 +359,7 @@ export function Terminal({ active, onExit, playSketch, openPhotoPicker }: Termin
         setLines([]);
       }
     },
-    [value, appendNodes, sound]
+    [value, appendNodes, sound, fs]
   );
 
   return (
@@ -317,7 +368,7 @@ export function Terminal({ active, onExit, playSketch, openPhotoPicker }: Termin
         {lines.map((line) =>
           line.type === "echo" ? (
             <div key={line.id} className={`${styles.ln} ${styles.cmd}`}>
-              <span className={styles.ps}>{PROMPT}</span> {line.text}
+              <span className={styles.ps}>{line.prompt}</span> {line.text}
             </div>
           ) : (
             <div key={line.id}>{renderNode(line.node, faceUrl)}</div>
@@ -341,7 +392,7 @@ export function Terminal({ active, onExit, playSketch, openPhotoPicker }: Termin
         ))}
       </div>
       <form className={styles.tline} onSubmit={onSubmit}>
-        <span className={styles.ps}>{PROMPT}</span>
+        <span className={styles.ps}>{prompt}</span>
         <input
           ref={inputRef}
           value={value}

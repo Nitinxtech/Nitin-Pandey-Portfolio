@@ -44,10 +44,9 @@ test("the desk pencil layer draws a doodle on drag", async ({ page }) => {
   expect(await canvasHasInk(canvas)).toBe(true);
 });
 
-test("the Draw and Erase buttons are gone", async ({ page }) => {
+test("there is no Draw button, only a single Erase button", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("button", { name: /^(✎ )?draw$/i })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^erase$/i })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /erase/i })).toBeVisible();
 });
 

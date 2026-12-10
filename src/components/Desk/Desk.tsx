@@ -400,7 +400,7 @@ function Wallpaper() {
       {!failed && (
         <Image
           className={styles.wpImg}
-          src="/wallpaper-bliss.png"
+          src="/wallpaper-bliss.jpg"
           alt=""
           fill
           sizes="(max-width: 900px) 70vw, 440px"

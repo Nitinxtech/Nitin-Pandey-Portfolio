@@ -1,9 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { parseCommandLine, runCommand } from "./commands";
 import type { CommandContext } from "./types";
+import { createVfs, formatPath } from "./vfs";
 
 function makeContext(overrides: Partial<CommandContext> = {}): CommandContext {
   return {
+    fs: createVfs(),
+    launchApp: vi.fn(),
+    refresh: vi.fn(),
     mutedRef: { current: false },
     toggleTheme: vi.fn((): "dark" | "light" => "light"),
     setSound: vi.fn(),
@@ -60,7 +64,7 @@ describe("runCommand", () => {
   });
 
   it("maps cat <file> to the matching section command", () => {
-    const outcome = runCommand("cat projects.txt", makeContext());
+    const outcome = runCommand("cat documents\\projects.txt", makeContext());
     const nodes = outcome!.nodes as { kind: string; title?: string }[];
     expect(nodes[0]?.kind).toBe("section");
   });
@@ -71,7 +75,51 @@ describe("runCommand", () => {
     expect(nodes[0]?.kind).toBe("text");
     expect(nodes[0]?.tone).toBe("err");
   });
+});
 
+describe("file system commands", () => {
+  const run = (ctx: CommandContext, line: string) =>
+    runCommand(line, ctx)!.nodes as { text?: string; tone?: string }[];
+
+  it("navigates with cd, cd.. and pwd", () => {
+    const ctx = makeContext();
+    run(ctx, "cd Desktop");
+    expect(run(ctx, "pwd")[0]?.text).toBe("C:\\Users\\visitor\\Desktop");
+    run(ctx, "cd..");
+    expect(formatPath(ctx.fs.cwd)).toBe("C:\\Users\\visitor");
+    run(ctx, "cd ..\\..");
+    expect(run(ctx, "cd")[0]?.text).toBe("C:\\");
+    expect(run(ctx, "cd nowhere")[0]?.tone).toBe("err");
+  });
+
+  it("creates, lists and deletes folders and files", () => {
+    const ctx = makeContext();
+    run(ctx, 'mkdir "My Folder"');
+    run(ctx, "echo hello > My Folder\\a.txt");
+    expect(ctx.fs.get(["Users", "visitor", "My Folder"])?.type).toBe("dir");
+    run(ctx, 'echo hello > "My Folder\\a.txt"');
+    expect(run(ctx, 'type "My Folder\\a.txt"')[0]?.text).toBe("hello");
+    run(ctx, "touch notes.txt");
+    expect(ctx.fs.exists(["Users", "visitor", "notes.txt"])).toBe(true);
+    run(ctx, "ren notes.txt todo.txt");
+    expect(ctx.fs.exists(["Users", "visitor", "todo.txt"])).toBe(true);
+    expect(run(ctx, 'rmdir "My Folder"')[0]?.text).toMatch(/not empty/);
+    run(ctx, 'rmdir /s "My Folder"');
+    run(ctx, "del todo.txt");
+    expect(ctx.fs.exists(["Users", "visitor", "My Folder"])).toBe(false);
+    expect(ctx.fs.exists(["Users", "visitor", "todo.txt"])).toBe(false);
+  });
+
+  it("opens apps through the context", () => {
+    const ctx = makeContext();
+    run(ctx, "notepad a.txt");
+    expect(ctx.launchApp).toHaveBeenCalledWith("notepad", ["Users", "visitor", "a.txt"]);
+    run(ctx, "refresh");
+    expect(ctx.refresh).toHaveBeenCalledOnce();
+  });
+});
+
+describe("runCommand extras", () => {
   it("calls ctx.toggleTheme for the theme command", () => {
     const ctx = makeContext();
     runCommand("theme", ctx);

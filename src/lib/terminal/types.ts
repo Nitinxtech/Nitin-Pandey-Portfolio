@@ -1,3 +1,5 @@
+import type { FsPath, Vfs } from "./vfs";
+
 export type TerminalTone = "dim" | "err" | "cmd" | "hl";
 
 export type TerminalNode =
@@ -22,7 +24,14 @@ export type TerminalNode =
 
 export type CommandResult = TerminalNode[] | "clear" | void;
 
+export type AppId = "paint" | "notepad" | "explorer";
+
 export interface CommandContext {
+  fs: Vfs;
+  /** Opens a desktop app; `path` is the file or folder it should show. */
+  launchApp: (app: AppId, path?: FsPath) => void;
+  /** Re-reads the desktop, like pressing F5. */
+  refresh: () => void;
   mutedRef: { current: boolean };
   toggleTheme: () => "dark" | "light";
   setSound: (on: boolean) => void;
