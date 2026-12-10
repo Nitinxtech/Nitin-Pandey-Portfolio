@@ -342,9 +342,9 @@ export function createVfs(): Vfs {
             )
           ),
         }),
-        Documents: dir(portfolioFiles()),
+        Documents: dir({ ...portfolioFiles(), "Nitin.png": file("/me.png") }),
         Downloads: dir(),
-        Pictures: dir(),
+        Pictures: dir({ "Nitin.png": file("/me.png") }),
       }),
     }),
     Windows: dir({ System32: dir() }),

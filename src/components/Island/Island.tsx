@@ -5,7 +5,6 @@ import Image from "next/image";
 import { site, journey } from "@/data/content";
 import { useJourneyStatus } from "@/contexts/JourneyStatusContext";
 import { useWindows } from "@/contexts/WindowsContext";
-import { useSketchFace } from "@/contexts/SketchContext";
 import { useSound } from "@/hooks/useSound";
 import { scrollToSection } from "@/lib/scroll";
 import styles from "./Island.module.css";
@@ -16,7 +15,6 @@ export function Island() {
   const { minimized, open, close } = useWindows();
   const [bump, setBump] = useState(false);
   const prevCount = useRef(0);
-  const { faceUrl } = useSketchFace();
   const sound = useSound();
   const ref = useRef<HTMLDivElement>(null);
 
@@ -90,7 +88,7 @@ export function Island() {
         <div className={styles.top}>
           <div className={styles.avatarFrame}>
             <div className={styles.avatarPhoto}>
-              {faceUrl && <Image src={faceUrl} alt="" width={84} height={84} unoptimized />}
+              <Image src="/me.png" alt="Nitin Pandey" width={84} height={84} priority />
             </div>
             <i />
             <i />

@@ -4,6 +4,8 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 import { site } from "@/data/content";
 import { useSketchFace } from "@/contexts/SketchContext";
 import { PencilIcon } from "@/components/icons/PencilIcon";
+import type { Vfs } from "@/lib/terminal/vfs";
+import { PhotoDialog } from "./PhotoDialog";
 import { generateScribblePath } from "@/lib/sketch";
 import {
   buildGraphiteSource,
@@ -19,10 +21,17 @@ export interface SketchbookHandle {
 
 const PAPER_COLOR = "#efeadb";
 
-export const Sketchbook = forwardRef<SketchbookHandle>(function Sketchbook(_props, ref) {
+interface SketchbookProps {
+  fs: Vfs;
+}
+
+export const Sketchbook = forwardRef<SketchbookHandle, SketchbookProps>(function Sketchbook(
+  { fs },
+  ref
+) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const penRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const sourceRef = useRef<HTMLCanvasElement | null>(null);
   const runningRef = useRef(false);
   const doneRef = useRef(false);
@@ -62,15 +71,13 @@ export const Sketchbook = forwardRef<SketchbookHandle>(function Sketchbook(_prop
         rebuildSource(sketchImage);
         return;
       }
-      let stored: string | null = null;
+      // An older build saved uploads here; drop it so the default is always my photo.
       try {
-        stored = localStorage.getItem("face");
+        localStorage.removeItem("face");
       } catch {
-        stored = null;
+        // ignore
       }
-      const photo = await loadFirstAvailableImage(
-        stored ? [stored] : ["/me.jpg", "/me.jpeg", "/me.png"]
-      );
+      const photo = await loadFirstAvailableImage(["/me.png", "/me.jpg", "/me.jpeg"]);
       if (cancelled) return;
       rebuildSource(photo);
     })();
@@ -183,39 +190,47 @@ export const Sketchbook = forwardRef<SketchbookHandle>(function Sketchbook(_prop
     requestAnimationFrame(frame);
   }, []);
 
-  const openPicker = useCallback(() => {
-    fileInputRef.current?.click();
-  }, []);
+  const openPicker = useCallback(() => setPickerOpen(true), []);
 
   useImperativeHandle(ref, () => ({ play, openPicker }), [play, openPicker]);
 
-  const onFileChange = useCallback(() => {
-    const file = fileInputRef.current?.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
+  const loadSrc = useCallback(
+    (src: string) => {
       const img = new Image();
       img.onload = () => {
-        const dataUrl = resizeImageToDataUrl(img);
-        try {
-          localStorage.setItem("face", dataUrl);
-        } catch {
-          // ignore storage failures (private mode / quota)
-        }
         const resized = new Image();
         resized.onload = () => {
           rebuildSource(resized);
           play();
         };
-        resized.src = dataUrl;
+        resized.src = resizeImageToDataUrl(img);
       };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  }, [rebuildSource, play]);
+      img.src = src;
+    },
+    [rebuildSource, play]
+  );
+
+  const loadFile = useCallback(
+    (file: File | undefined) => {
+      if (!file || !file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = () => loadSrc(String(reader.result));
+      reader.readAsDataURL(file);
+    },
+    [loadSrc]
+  );
 
   return (
-    <aside className={styles.page} id="sketchbook-page" aria-label="Sketchbook">
+    <aside
+      className={styles.page}
+      id="sketchbook-page"
+      aria-label="Sketchbook"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        loadFile(e.dataTransfer.files[0]);
+      }}
+    >
       <div className={styles.tape} aria-hidden="true" />
       <div className={styles.pageHead}>
         <span>Sketchbook</span>
@@ -247,9 +262,18 @@ export const Sketchbook = forwardRef<SketchbookHandle>(function Sketchbook(_prop
         </div>
       </dl>
       <button type="button" className={styles.uploadBtn} onClick={openPicker}>
-        upload a photo to sketch
+        sketch a different photo
       </button>
-      <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={onFileChange} />
+      {pickerOpen && (
+        <PhotoDialog
+          fs={fs}
+          onClose={() => setPickerOpen(false)}
+          onPick={(src) => {
+            setPickerOpen(false);
+            loadSrc(src);
+          }}
+        />
+      )}
     </aside>
   );
 });

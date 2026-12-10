@@ -111,7 +111,10 @@ export function Paint({ fs, path, saveDir }: PaintProps) {
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, W, H);
     const content = path ? fs.get(path) : null;
-    if (content?.type === "file" && content.content.startsWith("data:image")) {
+    if (
+      content?.type === "file" &&
+      (content.content.startsWith("data:image") || content.content.startsWith("/"))
+    ) {
       const img = new Image();
       img.onload = () => ctx.drawImage(img, 0, 0);
       img.src = content.content;

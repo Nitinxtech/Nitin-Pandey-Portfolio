@@ -21,10 +21,8 @@ export const site: SiteConfig = {
     "Software Development Engineer with hands-on professional experience building and shipping production-grade web and mobile applications. Full-stack development, scalable system architecture, microservices and cross-platform mobile. Comfortable across the full SDLC in Agile teams. Microsoft Azure (AZ-900) and AWS Cloud Foundations certified.",
   resumePath: "/resume.pdf",
   links: [
-    // TODO: replace these placeholder URLs with the real profiles (see README).
-    { label: "GitHub", href: "https://github.com/" },
-    { label: "LinkedIn", href: "https://www.linkedin.com/" },
-    { label: "Website", href: "https://example.com/" },
+    { label: "GitHub", href: "https://github.com/nitinxtech/" },
+    { label: "LinkedIn", href: "https://www.linkedin.com/in/nitinpandey306/" },
   ],
 };
 

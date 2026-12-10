@@ -447,12 +447,44 @@ export function InsideComputer({ open, onClose }: InsideComputerProps) {
     let entered = false;
     let cancelled = false;
     const root = document.documentElement;
+    // The browser drops full screen while a native file dialog is open; that
+    // must not be mistaken for the user leaving the computer.
+    let picking = false;
+    let restore = false;
+    let pickTimer: ReturnType<typeof setTimeout> | undefined;
+    const onPickerClick = (e: Event) => {
+      const t = e.target;
+      if (t instanceof HTMLInputElement && t.type === "file") picking = true;
+    };
+    const onFocus = () => {
+      if (!picking) return;
+      clearTimeout(pickTimer);
+      pickTimer = setTimeout(() => {
+        picking = false;
+      }, 1500);
+    };
     const onChange = () => {
       if (entered && !document.fullscreenElement) {
+        if (picking) {
+          restore = true;
+          return;
+        }
         entered = false;
         onCloseRef.current();
       }
     };
+    // Full screen needs a user gesture to come back: do it on the next click or key.
+    const onGesture = () => {
+      if (!restore || document.fullscreenElement) return;
+      restore = false;
+      void root.requestFullscreen().catch(() => {});
+    };
+    document.addEventListener("pointerdown", onGesture, true);
+    // Some browsers still count the file chooser as a gesture; try straight away.
+    document.addEventListener("change", onGesture, true);
+    document.addEventListener("keydown", onGesture, true);
+    document.addEventListener("click", onPickerClick, true);
+    window.addEventListener("focus", onFocus);
     document.addEventListener("fullscreenchange", onChange);
     if (root.requestFullscreen && !document.fullscreenElement) {
       root
@@ -465,6 +497,12 @@ export function InsideComputer({ open, onClose }: InsideComputerProps) {
     }
     return () => {
       cancelled = true;
+      clearTimeout(pickTimer);
+      document.removeEventListener("pointerdown", onGesture, true);
+      document.removeEventListener("change", onGesture, true);
+      document.removeEventListener("keydown", onGesture, true);
+      document.removeEventListener("click", onPickerClick, true);
+      window.removeEventListener("focus", onFocus);
       document.removeEventListener("fullscreenchange", onChange);
       const wasEntered = entered;
       entered = false;
@@ -792,7 +830,7 @@ export function InsideComputer({ open, onClose }: InsideComputerProps) {
           onChange={patchWin}
           icon={<SketchIcon />}
         >
-          <Sketchbook ref={sketchbookRef} />
+          <Sketchbook ref={sketchbookRef} fs={fs} />
         </XPWindow>
 
         {wins.paint.open && (
