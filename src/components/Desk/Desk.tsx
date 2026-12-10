@@ -64,16 +64,25 @@ function DeskPart({ className, label, drag, animate, pulse, onKeyDown, children 
       tabIndex={0}
       aria-label={label}
       style={{ transform: `translate(${drag.offset.x}px, ${drag.offset.y}px)` }}
-      onPointerEnter={() => setWiggled(true)}
-      onFocus={() => setWiggled(true)}
-      onPointerDown={drag.onPointerDown}
+      onPointerDown={(e) => {
+        setWiggled(false);
+        requestAnimationFrame(() => setWiggled(true));
+        drag.onPointerDown(e);
+      }}
       onPointerMove={drag.onPointerMove}
       onPointerUp={drag.onPointerUp}
       onPointerCancel={drag.onPointerCancel}
       onKeyDown={onKeyDown ?? drag.onKeyDown}
     >
       <span className={styles.contact} aria-hidden="true" />
-      <div className={styles.lift}>{children}</div>
+      <div
+        className={styles.lift}
+        onAnimationEnd={(e) => {
+          if (e.target === e.currentTarget) setWiggled(false);
+        }}
+      >
+        {children}
+      </div>
       <span className={styles.grab} aria-hidden="true">
         <FourArrowIcon />
       </span>
@@ -207,6 +216,8 @@ export function Desk() {
           className={styles.doodleLayer}
           onPointerDown={(e) => {
             sound.ensure();
+            if (e.pointerType !== "touch") e.preventDefault();
+            window.getSelection()?.removeAllRanges();
             doodle.onPointerDown(e);
           }}
           onPointerMove={doodle.onPointerMove}
@@ -352,8 +363,23 @@ export function Desk() {
         </div>
       </div>
 
-      <button type="button" className={styles.resetDesk} onClick={resetDesk}>
-        Reset desk
+      <button type="button" className={styles.resetDesk} onClick={resetDesk} aria-label="Erase">
+        <svg
+          viewBox="0 0 24 24"
+          width="14"
+          height="14"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M16.2 3.8a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L10.5 17.5l-5-5Z" />
+          <path d="M5.5 12.5 3.8 14.2a2 2 0 0 0 0 2.8l2.7 2.7a2 2 0 0 0 1.4.6H20" />
+          <path d="m8 9 7 7" />
+        </svg>
+        Erase
       </button>
 
       <InsideComputer open={insideOpen} onClose={closeTerminal} />
@@ -371,10 +397,10 @@ function Wallpaper() {
   return (
     <div className={styles.wp}>
       <BlissFallback />
-      {!failed && process.env.NEXT_PUBLIC_HAS_WALLPAPER === "1" && (
+      {!failed && (
         <Image
           className={styles.wpImg}
-          src="/wallpaper-bliss.jpg"
+          src="/wallpaper-bliss.png"
           alt=""
           fill
           sizes="(max-width: 900px) 70vw, 440px"
@@ -394,46 +420,47 @@ function BlissFallback() {
   return (
     <svg
       className={styles.wpSvg}
-      viewBox="0 0 400 250"
+      viewBox="0 0 400 300"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
     >
       <defs>
         <linearGradient id="deskSkyGradient" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0a56d6" />
-          <stop offset=".5" stopColor="#4d98f0" />
-          <stop offset="1" stopColor="#c3e2fb" />
+          <stop offset="0" stopColor="#1559d8" />
+          <stop offset=".45" stopColor="#3f8ae8" />
+          <stop offset=".75" stopColor="#8fc0f2" />
+          <stop offset="1" stopColor="#c9e3f8" />
         </linearGradient>
-        <linearGradient id="deskHillGradient" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#a6ec45" />
-          <stop offset=".45" stopColor="#52ba1b" />
-          <stop offset="1" stopColor="#1e6c0d" />
+        <linearGradient id="deskHillGradient" x1=".1" y1="0" x2=".7" y2="1">
+          <stop offset="0" stopColor="#8fdc2e" />
+          <stop offset=".35" stopColor="#5cb81a" />
+          <stop offset=".75" stopColor="#2f8a10" />
+          <stop offset="1" stopColor="#1d6a0a" />
         </linearGradient>
         <linearGradient id="deskFieldGradient" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#43a416" />
-          <stop offset="1" stopColor="#1b5a0a" />
+          <stop offset="0" stopColor="#2f8a10" />
+          <stop offset="1" stopColor="#164f08" />
         </linearGradient>
-        <filter id="deskCloudBlur">
-          <feGaussianBlur stdDeviation="3.4" />
+        <filter id="deskCloudBlur" x="-20%" y="-50%" width="140%" height="200%">
+          <feGaussianBlur stdDeviation="5" />
         </filter>
       </defs>
-      <rect width="400" height="250" fill="url(#deskSkyGradient)" />
-      <g fill="#fff" filter="url(#deskCloudBlur)" opacity=".95">
-        <ellipse cx="70" cy="48" rx="40" ry="11" />
-        <ellipse cx="108" cy="40" rx="28" ry="9" />
-        <ellipse cx="232" cy="38" rx="46" ry="12" />
-        <ellipse cx="305" cy="58" rx="38" ry="10" />
-        <ellipse cx="338" cy="32" rx="30" ry="8" />
-        <ellipse cx="176" cy="80" rx="34" ry="7" />
-        <ellipse cx="20" cy="92" rx="30" ry="7" />
-        <ellipse cx="270" cy="104" rx="44" ry="6" />
+      <rect width="400" height="300" fill="url(#deskSkyGradient)" />
+      <g fill="#fff" filter="url(#deskCloudBlur)">
+        <ellipse cx="85" cy="42" rx="52" ry="9" opacity=".9" />
+        <ellipse cx="60" cy="30" rx="30" ry="8" opacity=".8" />
+        <ellipse cx="270" cy="34" rx="66" ry="13" opacity=".95" />
+        <ellipse cx="340" cy="52" rx="42" ry="8" opacity=".85" />
+        <ellipse cx="200" cy="76" rx="48" ry="6" opacity=".7" />
+        <ellipse cx="330" cy="92" rx="40" ry="5" opacity=".55" />
+        <ellipse cx="40" cy="104" rx="38" ry="5" opacity=".5" />
       </g>
       <path
-        d="M-10 200 C40 148 120 114 212 112 C300 110 372 142 410 168 L410 250 L-10 250Z"
+        d="M-10 214 C40 166 120 128 205 126 C290 124 360 160 410 196 L410 300 L-10 300Z"
         fill="url(#deskHillGradient)"
       />
       <path
-        d="M-10 214 C90 194 250 200 410 220 L410 250 L-10 250Z"
+        d="M-10 252 C110 226 270 230 410 258 L410 300 L-10 300Z"
         fill="url(#deskFieldGradient)"
       />
     </svg>

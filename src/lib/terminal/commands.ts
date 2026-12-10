@@ -13,10 +13,11 @@ export const HELP_ROWS: [string, string][] = [
   ["resume", "download my resume"],
   ["sketch", "watch the portrait being drawn"],
   ["neofetch", "system card"],
-  ["ls · cat <file>", "browse the files"],
+  ["dir · type <file>", "browse the files"],
+  ["ver · hostname · time", "system info"],
   ["theme", "switch light / dark"],
   ["sound", "scratch sound on/off"],
-  ["clear", "clear the screen"],
+  ["cls", "clear the screen"],
   ["enter", "leave the terminal and follow the pencil"],
   ["exit", "back to the desk"],
 ];
@@ -138,9 +139,9 @@ const COMMANDS: Record<string, CommandFn> = {
       kind: "profile",
       showPhoto: true,
       lines: [
-        "visitor@nitin",
+        "NITIN-PC\\visitor",
         "─────────────",
-        `os        ${OS_NAME} 1.0 graphite`,
+        `os        Windows XP · ${OS_NAME} edition`,
         `role      ${site.role}`,
         "host      CG Infinity",
         "shell     pencil 2B",
@@ -163,8 +164,21 @@ const COMMANDS: Record<string, CommandFn> = {
         "contact.txt",
       ],
     },
-    { kind: "text", tone: "dim", text: "try: cat about.txt" },
+    { kind: "text", tone: "dim", text: "try: type about.txt" },
   ],
+
+  ver: () => [{ kind: "text", text: "Microsoft Windows XP [Version 5.1.2600] · Graphite edition" }],
+
+  hostname: () => [{ kind: "text", text: "NITIN-PC" }],
+
+  time: () => [
+    {
+      kind: "text",
+      text: `The current time is: ${new Date().toLocaleTimeString("en-GB", { hour12: false })}`,
+    },
+  ],
+
+  cd: () => [{ kind: "text", tone: "dim", text: "C:\\Users\\visitor" }],
 
   cat: (args) => {
     const file = (args[0] ?? "").toLowerCase().replace(/\.txt$/, "");
@@ -258,6 +272,10 @@ export const COMMAND_ALIASES: Record<string, string> = {
   quit: "exit",
   logout: "exit",
   cls: "clear",
+  dir: "ls",
+  type: "cat",
+  systeminfo: "neofetch",
+  shutdown: "exit",
   neo: "neofetch",
   "?": "help",
   portrait: "sketch",

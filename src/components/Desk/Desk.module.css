@@ -3,6 +3,8 @@
   --w: max(240px, min(440px, 76vw, calc((100svh - 300px) * 1)));
   --dh: calc(var(--w) * 0.5);
   --cable: #6b7280;
+  user-select: none;
+  -webkit-user-select: none;
   position: relative;
   overflow: hidden;
   background: var(--room3);
@@ -89,6 +91,9 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   backdrop-filter: blur(6px);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }
 .resetDesk:hover {
   background: var(--accent);
@@ -112,6 +117,10 @@
   pointer-events: none;
 }
 .copy {
+  pointer-events: none;
+}
+.copy a,
+.copy button {
   pointer-events: auto;
 }
 @media (min-width: 900px) {
@@ -267,25 +276,28 @@
 .part:hover .lift,
 .part:focus-visible .lift {
   transform: translateY(-2px);
-  filter: drop-shadow(0 0 0.9em var(--accent-glow)) drop-shadow(0 0.7em 0.6em #0007);
+  filter: drop-shadow(0 0.7em 0.6em #0007);
 }
 .part.dragging .lift {
   transform: translateY(-4px);
-  filter: drop-shadow(0 0 1.1em var(--accent-glow)) drop-shadow(0 1.6em 1.4em #0007);
+  filter: drop-shadow(0 1.6em 1.4em #0007);
 }
 .part.wiggle .lift {
-  animation: wiggle 0.5s ease-in-out;
+  animation: wiggle 0.45s ease-in-out;
 }
 @keyframes wiggle {
   0%,
   100% {
     transform: translateY(-2px) rotate(0);
   }
-  25% {
-    transform: translateY(-2px) rotate(-1.6deg);
+  20% {
+    transform: translateY(-2px) rotate(-2.2deg) translateX(-0.3em);
   }
-  75% {
-    transform: translateY(-2px) rotate(1.6deg);
+  45% {
+    transform: translateY(-2px) rotate(2deg) translateX(0.3em);
+  }
+  70% {
+    transform: translateY(-2px) rotate(-1deg);
   }
 }
 
@@ -382,34 +394,39 @@
 /* ============ MONITOR: 2009-2011 widescreen LCD (16:10) ============ */
 .mon {
   position: relative;
-  padding: 1.7em 1.7em 0;
-  border-radius: 1.9em 1.9em 0.9em 0.9em;
-  background: linear-gradient(158deg, #2f3238 0%, #121317 34%, #050506 100%);
+  padding: 6em 7em 0;
+  border-radius: 2.2em 2.2em 1.6em 1.6em;
+  background: linear-gradient(165deg, #f1efe8 0%, #dedbd0 50%, #c3c0b4 100%);
   box-shadow:
-    inset 0 0 0 0.14em #3b3e46,
-    inset 0 0.3em 0.5em #ffffff26,
+    inset 0 0 0 0.15em #ffffffbb,
+    inset 0 -0.5em 1em #6b685c55,
     0 2.4em 4.5em #0009;
 }
-/* thin silver lower edge */
-.mon::after {
+/* the recessed bezel around the glass */
+.mon::before {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 0.5em;
-  border-radius: 0 0 0.9em 0.9em;
-  background: linear-gradient(#eef1f5, #8a919c);
+  left: 4.6em;
+  right: 4.6em;
+  top: 4.2em;
+  aspect-ratio: 4 / 3;
+  border-radius: 1.6em;
+  background: linear-gradient(160deg, #a8a598, #e8e5da);
+  box-shadow:
+    inset 0 0.35em 0.8em #00000066,
+    0 0.1em 0 #ffffffaa;
+  pointer-events: none;
 }
 .screen {
   position: relative;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-radius: 0.5em;
+  border-radius: 1em;
   background: #02040a;
   box-shadow:
     inset 0 0 0 0.12em #000,
-    0 0 0 0.12em #1c1e24;
+    inset 0 0 2em #0008,
+    0 0 0 0.35em #1a1a1c;
   font-size: 3em;
   font-family: var(--ui);
 }
@@ -425,6 +442,7 @@
 }
 .wpImg {
   object-fit: cover;
+  transform: scale(1.05);
 }
 /* glass: one light source from the top-left, scanline-free for a clean LCD */
 .screen::after {
@@ -510,80 +528,91 @@
   }
 }
 
-/* Windows 7 Aero-style translucent taskbar */
+/* Windows XP "Luna" taskbar with the green Start button */
 .tb {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 13%;
+  height: 8.5%;
   z-index: 4;
   display: flex;
   align-items: center;
   gap: 0.5em;
-  padding: 0 0.6em 0 0.35em;
-  background: linear-gradient(180deg, #c8dcf099 0%, #6e93bf8c 46%, #1b3d6b99 50%, #3a679dad 100%);
-  backdrop-filter: blur(0.5em);
-  border-top: 1px solid #ffffff99;
-  box-shadow: inset 0 1px 0 #ffffff59;
+  padding: 0 0.6em 0 0;
+  background: linear-gradient(180deg, #3d85f0 0%, #245edb 12%, #2157d3 85%, #1941a5 100%);
+  border-top: 1px solid #5b9bff;
 }
 .orb {
   position: relative;
   flex: none;
-  width: 2.1em;
-  height: 2.1em;
-  margin-top: -0.25em;
-  border-radius: 50%;
-  background: radial-gradient(circle at 38% 30%, #bfe7ff 0, #3c93e6 38%, #0d4ca6 74%, #082b66 100%);
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  padding: 0 0.9em 0 0.4em;
+  margin-right: 0.3em;
+  border-radius: 0 0.9em 0.9em 0;
+  background: linear-gradient(180deg, #5bc15b 0%, #3a9e3a 14%, #2e8b2e 70%, #1f6a1f 100%);
   box-shadow:
-    0 0 0 0.08em #ffffffb3,
-    0 0.12em 0.3em #000a,
-    inset 0 -0.2em 0.3em #00000066;
-  display: grid;
-  place-items: center;
+    inset -0.1em 0 0.15em #00000055,
+    inset 0 0.1em 0 #ffffff55;
 }
-.orb i {
-  display: block;
-  width: 0.5em;
-  height: 0.5em;
-  border-radius: 0.1em;
-  background: #fff;
-  opacity: 0.92;
+.orb::after {
+  content: "start";
+  font: italic 800 0.62em var(--ui);
+  color: #fff;
+  text-shadow: 0.08em 0.08em 0.1em #0008;
+  letter-spacing: -0.02em;
 }
 .orbFlag {
   display: grid;
-  grid-template-columns: repeat(2, 0.5em);
-  gap: 0.08em;
+  grid-template-columns: repeat(2, 0.34em);
+  gap: 0.05em;
   transform: rotate(-8deg);
 }
+.orbFlag i {
+  display: block;
+  width: 0.34em;
+  height: 0.34em;
+  border-radius: 0.1em;
+}
+.orbFlag i:nth-child(1) {
+  background: #f35325;
+}
 .orbFlag i:nth-child(2) {
-  background: #d6ecff;
+  background: #81bc06;
 }
 .orbFlag i:nth-child(3) {
-  background: #bcd9f7;
+  background: #05a6f0;
 }
 .orbFlag i:nth-child(4) {
-  background: #e9f4ff;
+  background: #ffba08;
 }
 .tbBtn {
   flex: none;
   width: 1.7em;
-  height: 1.5em;
-  border-radius: 0.3em;
+  height: 1.3em;
+  border-radius: 0.25em;
   display: grid;
   place-items: center;
   font: 700 0.62em var(--typ);
   color: #fff;
-  background: linear-gradient(#ffffff40, #ffffff10);
-  border: 1px solid #ffffff66;
-  box-shadow: inset 0 1px 0 #ffffff66;
+  background: linear-gradient(#4a8bf5, #2a62d8);
+  border: 1px solid #1a3f9a;
+  box-shadow: inset 0 1px 0 #ffffff55;
 }
 .tbClock {
   margin-left: auto;
-  padding: 0 0.3em;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 0 0.6em;
   font-size: 0.62em;
   color: #fff;
-  text-shadow: 0 1px 2px #000a;
+  background: linear-gradient(#1290e8, #0f7bd6);
+  border-left: 1px solid #0a4aa0;
+  margin-right: -0.6em;
 }
 
 /* chin: brand, model, power LED and button */
@@ -593,19 +622,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 4.1em;
-  padding: 0 2.2em 0.4em;
-  color: #9aa1ad;
+  height: 8.5em;
+  padding: 0 7em 0.4em;
+  color: #6b6554;
 }
 .brand {
-  font: italic 600 1.7em var(--serif);
+  font: italic 700 1.5em var(--serif);
   letter-spacing: -0.02em;
-  color: #c5cad3;
+  color: #6b6554;
 }
 .model {
-  font: 1.35em var(--typ);
+  font: 1.1em var(--typ);
   letter-spacing: 0.22em;
-  color: #6f7683;
+  color: #8a8472;
 }
 .power {
   display: flex;
@@ -621,31 +650,33 @@
   animation: pulse-blink 2.4s infinite;
 }
 .pbtn {
-  width: 1.7em;
-  height: 1.7em;
+  width: 2.2em;
+  height: 2.2em;
   border-radius: 50%;
-  background: linear-gradient(#cfd4dc, #6f7683);
+  background: linear-gradient(#f4f0e4, #bdb6a2);
   box-shadow:
-    0 0.1em 0.2em #000a,
-    inset 0 0.1em 0 #ffffffaa;
+    0 0.1em 0.2em #0006,
+    inset 0 0.1em 0 #fffc;
 }
 
-/* slim angled stand + low base */
+/* short neck and round swivel base of a CRT */
 .neck {
-  width: 15em;
-  height: 12.4em;
+  width: 30em;
+  height: 3em;
   margin: 0 auto;
-  background: linear-gradient(90deg, #3d4048, #a2a8b2 42%, #50545d);
-  clip-path: polygon(33% 0, 67% 0, 84% 100%, 16% 100%);
+  background: linear-gradient(90deg, #b8b19e, #ece7d8 45%, #a9a28f);
+  border-radius: 0 0 1em 1em;
 }
 .footStand {
   position: relative;
-  width: 46em;
-  height: 3.2em;
-  margin: -0.4em auto 0;
-  border-radius: 50% 50% 48% 48% / 70% 70% 30% 30%;
-  background: linear-gradient(#b9bec8, #4a4e57 78%, #2a2c32);
-  box-shadow: inset 0 0.2em 0 #ffffffa6;
+  width: 44em;
+  height: 5em;
+  margin: -0.6em auto 0;
+  border-radius: 50%;
+  background: linear-gradient(#e6e1d2, #b3ac98 70%, #8f8977);
+  box-shadow:
+    inset 0 0.3em 0 #fffa,
+    0 0.8em 1.2em #0006;
 }
 
 /* ============ KEYBOARD: slim silver deck, black chiclet keys ============ */

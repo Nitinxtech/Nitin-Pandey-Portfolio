@@ -48,7 +48,7 @@ test("the Draw and Erase buttons are gone", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("button", { name: /^(✎ )?draw$/i })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^erase$/i })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /reset desk/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /erase/i })).toBeVisible();
 });
 
 test("Reset desk animates dragged items back and clears the doodles", async ({ page }) => {
@@ -72,7 +72,7 @@ test("Reset desk animates dragged items back and clears the doodles", async ({ p
   const canvas = await drawOnDesk(page);
   expect(await canvasHasInk(canvas)).toBe(true);
 
-  await page.getByRole("button", { name: /reset desk/i }).click();
+  await page.getByRole("button", { name: /erase/i }).click();
 
   for (const item of [keyboard, mug]) {
     await expect

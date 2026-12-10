@@ -2,31 +2,12 @@
   position: relative;
   background: #e9e4d4;
   color: #17171a;
-  border-radius: 4px;
-  padding: 22px 20px 20px;
-  box-shadow:
-    8px 10px 0 var(--tline),
-    0 20px 50px #0006;
-  transform: rotate(0.6deg);
+  padding: 16px 16px 14px;
   overflow: auto;
   align-self: start;
-  max-height: 100%;
-}
-@media (min-width: 900px) {
-  .page {
-    align-self: center;
-  }
 }
 .tape {
-  position: absolute;
-  left: 50%;
-  top: -12px;
-  width: 100px;
-  height: 24px;
-  margin-left: -50px;
-  background: #d9c98f99;
-  transform: rotate(-3deg);
-  box-shadow: 0 1px 3px #0003;
+  display: none;
 }
 .pageHead {
   font: 700 10px var(--typ);

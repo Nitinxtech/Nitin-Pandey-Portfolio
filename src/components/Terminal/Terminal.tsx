@@ -12,7 +12,7 @@ import { SUGGESTED_COMMANDS, listCommandNames, runCommand } from "@/lib/terminal
 import type { CommandContext, TerminalNode } from "@/lib/terminal/types";
 import styles from "./Terminal.module.css";
 
-const PROMPT = "visitor@nitin:~$";
+const PROMPT = "C:\\Users\\visitor>";
 
 interface OutputLine {
   id: number;
@@ -229,7 +229,9 @@ export function Terminal({ active, onExit, playSketch, openPhotoPicker }: Termin
   const bootTerminal = useCallback(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const bootLines: TerminalNode[] = [
-      { kind: "text", text: "Graphite OS 1.0 · graphite edition" },
+      { kind: "text", text: "Microsoft Windows XP [Version 5.1.2600]" },
+      { kind: "text", text: "(C) Copyright 1985-2001 Microsoft Corp. · Graphite edition" },
+      { kind: "text", text: "" },
       { kind: "text", text: "[ ok ] pencil .............. sharpened" },
       { kind: "text", text: "[ ok ] archive ............ mounted (2 roles · 3 projects)" },
       { kind: "text", text: "[ ok ] sound card ......... scratchy" },
@@ -311,12 +313,6 @@ export function Terminal({ active, onExit, playSketch, openPhotoPicker }: Termin
 
   return (
     <section className={styles.term} aria-label="Terminal">
-      <div className={styles.tbar}>
-        <i />
-        <i />
-        <i />
-        <span>visitor@nitin: ~</span>
-      </div>
       <div className={styles.tout} ref={outputRef} aria-live="polite">
         {lines.map((line) =>
           line.type === "echo" ? (
